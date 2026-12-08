@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fresh Finds · Music Discovery</title>
+  <meta name="description" content="Upload your Apple Music history and discover songs you've never heard.">
+  <style>
+    :root {
+      --bg: #141414;
+      --surface: #1f1f21;
+      --surface-2: #2a2a2d;
+      --text: #ffffff;
+      --muted: #a1a1a6;
+      --accent: #fa243c;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.4;
+    }
+    .accent-bar {
+      height: 6px;
+      background: var(--accent);
+      transition: background-color .25s ease;
+    }
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 24px 48px;
+    }
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 6vw, 2.75rem);
+      line-height: 1.05;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    h1 span {
+      display: block;
+      color: var(--accent);
+      transition: color .25s ease;
+    }
+    .tagline {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font: inherit;
+      font-weight: 700;
+      font-size: .9rem;
+      background: #fff;
+      color: #000;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #e8e8ea; }
+    .btn:focus-visible, .tile:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .tile {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      color: inherit;
+      border: 2px solid transparent;
+      border-radius: var(--radius);
+      padding: 10px 10px 14px;
+      font: inherit;
+      cursor: pointer;
+      transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .tile:hover, .tile:focus-visible {
+      transform: translateY(-4px);
+      border-color: var(--song);
+      box-shadow: 0 10px 24px -12px var(--song);
+    }
+    .art {
+      display: block;
+      aspect-ratio: 1;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      background: linear-gradient(160deg, var(--song), color-mix(in srgb, var(--song) 30%, #000));
+    }
+    .title { display: block; font-weight: 800; }
+    .artist { display: block; color: var(--muted); font-size: .9rem; }
+    .generate {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100%;
+      aspect-ratio: auto;
+      background: var(--accent);
+      color: #000;
+      font-weight: 800;
+      font-size: 1.1rem;
+      transition: background-color .25s ease, transform .2s ease;
+    }
+    .generate:hover, .generate:focus-visible { border-color: transparent; box-shadow: none; }
+    .note {
+      margin: 20px 0 0;
+      color: var(--muted);
+      font-size: .85rem;
+    }
+    footer {
+      border-top: 1px solid var(--surface-2);
+      padding: 20px 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+    footer strong { color: var(--text); }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="accent-bar" aria-hidden="true"></div>
+
+  <main>
+    <header>
+      <div>
+        <h1>Fresh <span>finds</span></h1>
+        <p class="tagline">Songs you've never heard, picked from what you love.</p>
+      </div>
+      <button class="btn" type="button" id="upload">Upload export</button>
+    </header>
+
+    <ul class="grid" id="grid">
+      <li><button class="tile" type="button" style="--song:#2ec4b6"><span class="art"></span><span class="title">Neon Tide</span><span class="artist">Halcyon Drive</span></button></li>
+      <li><button class="tile" type="button" style="--song:#ffb703"><span class="art"></span><span class="title">Paper Lanterns</span><span class="artist">Mira Okoye</span></button></li>
+      <li><button class="tile" type="button" style="--song:#8d6bff"><span class="art"></span><span class="title">Slow Static</span><span class="artist">The Overgrowth</span></button></li>
+      <li><button class="tile" type="button" style="--song:#ff7a59"><span class="art"></span><span class="title">Cold Honey</span><span class="artist">Juno Vale</span></button></li>
+      <li><button class="tile" type="button" style="--song:#3a86ff"><span class="art"></span><span class="title">Glass Highway</span><span class="artist">Static Bloom</span></button></li>
+      <li><button class="tile generate" type="button" id="more">Generate 5 more</button></li>
+    </ul>
+
+    <p class="note">Preview with placeholder songs. Uploading your Apple Music history is coming soon.</p>
+  </main>
+
+  <footer>
+    Built by <strong>Lincoln Jent</strong> · BMIS 235
+  </footer>
+
+  <script>
+    // Recolor the accent (top bar, headline word, generate tile) to the hovered or focused song's color.
+    const root = document.documentElement;
+    const DEFAULT_ACCENT = '#fa243c';
+    document.querySelectorAll('.tile:not(.generate)').forEach((tile) => {
+      const color = tile.style.getPropertyValue('--song');
+      const set = () => root.style.setProperty('--accent', color);
+      const reset = () => root.style.setProperty('--accent', DEFAULT_ACCENT);
+      tile.addEventListener('mouseenter', set);
+      tile.addEventListener('focus', set);
+      tile.addEventListener('mouseleave', reset);
+      tile.addEventListener('blur', reset);
+    });
+
+    const soon = () => alert('Coming soon: this will work once uploads and recommendations are built.');
+    document.getElementById('upload').addEventListener('click', soon);
+    document.getElementById('more').addEventListener('click', soon);
+  </script>
+</body>
+</html>
