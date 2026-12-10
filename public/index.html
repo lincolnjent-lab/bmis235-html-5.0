@@ -140,20 +140,134 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
       margin: 0;
       padding: 0;
       list-style: none;
     }
     @media (min-width: 640px) {
       .grid { gap: 14px; }
-      .tile .art { aspect-ratio: 5 / 2; }
     }
     .group { display: flex; flex-direction: column; gap: 8px; margin: 0; }
     .groups { display: flex; flex-direction: column; gap: 16px; }
     .group h3 { margin: 0; font-size: .85rem; font-weight: 700; }
     .group h3 span { color: var(--muted); font-weight: 400; }
+    .title, .artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* ---- Rarest find: the dusty boombox ---- */
+    .boom-stage { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .boombox {
+      /* Original palette, used until a cover color takes over (and kept if there's no cover). */
+      --boom-body: #a9a796;
+      --boom-main: #e2382f;
+      --boom-trim: #f2c12e;
+      --boom-key: #c9c6b6;
+      position: relative;
+      width: min(100%, 460px);
+      padding: 0;
+      border: 0;
+      background: none;
+      border-radius: 18px;
+      color: inherit;
+    }
+    .boombox svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .boombox:focus-visible { outline: 3px solid var(--accent); outline-offset: 6px; }
+    .boombox svg { transition: filter 1s ease; filter: saturate(1) sepia(0) brightness(1); }
+    .boombox.is-dusty svg { filter: saturate(.55) sepia(.4) brightness(.8) contrast(.92); }
+    .boombox.is-dusty:hover svg { filter: saturate(.65) sepia(.35) brightness(.88) contrast(.94); }
+
+    .b-body, .b-main, .b-trim, .b-panel, .b-key, .b-keybed, .b-chin, .b-ring, .b-badge {
+      transition: fill 1s ease, stroke 1s ease;
+    }
+    .b-body { fill: var(--boom-body); }
+    .b-panel { fill: color-mix(in srgb, var(--boom-body) 86%, #000); }
+    .b-chin { fill: color-mix(in srgb, var(--boom-body) 80%, #000); }
+    .b-ring { fill: none; stroke: color-mix(in srgb, var(--boom-body) 70%, #000); stroke-width: 6; }
+    .b-main { fill: var(--boom-main); }
+    .b-main-lines { stroke: color-mix(in srgb, var(--boom-main) 70%, #000); stroke-width: 3; }
+    .b-trim { fill: var(--boom-trim); }
+    .b-window { fill: #2a1d12; opacity: .85; }
+    .b-keybed { fill: color-mix(in srgb, var(--boom-main) 65%, #000); }
+    .b-key { fill: var(--boom-key); }
+    .b-knob { fill: #161616; }
+    .b-badge { fill: var(--boom-main); }
+    .b-badge-note { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+    .b-sticker { fill: #fff; opacity: .8; }
+    .b-grip { fill: #1c1c1c; }
+    .b-grip-lines, .b-vent-lines { stroke: #3a3a3a; stroke-width: 2; }
+    .b-vent { fill: #1c1c1c; }
+    .b-switch { fill: #2a2a2a; }
+    .b-switch-knob { fill: var(--boom-key); transition: transform .4s ease; }
+    .b-reel-hub { fill: #e9e2d0; }
+    .b-reel-spokes { stroke: #2a1d12; stroke-width: 3; }
+
+    .b-dust, .b-web { transition: opacity .9s ease, transform 1.1s ease; }
+    .b-dust-edge { fill: none; stroke: #cbbd9f; stroke-width: 7; stroke-linecap: round; opacity: .55; }
+    .b-web path { fill: none; stroke: #e8e2d4; stroke-width: 1.2; opacity: .55; }
+    .boombox:not(.is-dusty) .b-dust { opacity: 0; }
+    .boombox:not(.is-dusty) .b-web { opacity: 0; transform: translateY(40px); }
+
+    /* After the reveal: switch flips on, reels spin, speakers thump. */
+    .boombox.is-playing .b-switch-knob { transform: translateX(24px); }
+    .boombox.is-playing .b-reel { animation: reel-spin 1.6s linear infinite; }
+    .boombox.is-playing .b-speaker { animation: thump .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+    @keyframes reel-spin { to { transform: rotate(360deg); } }
+    @keyframes thump { to { transform: scale(1.04); } }
+
+    .boombox.is-shaking { animation: shake .45s ease; }
+    @keyframes shake {
+      20% { transform: translateX(-6px) rotate(-1.5deg); }
+      40% { transform: translateX(6px) rotate(1.5deg); }
+      60% { transform: translateX(-4px) rotate(-1deg); }
+      80% { transform: translateX(3px) rotate(.5deg); }
+    }
+
+    .puffs { position: absolute; inset: 0; pointer-events: none; }
+    .puff {
+      position: absolute;
+      width: var(--size);
+      height: var(--size);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(214, 199, 168, .85), rgba(214, 199, 168, 0) 70%);
+      animation: puff 1.1s ease-out forwards;
+    }
+    @keyframes puff {
+      from { opacity: .9; transform: translate(0, 0) scale(.6); }
+      to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.8); }
+    }
+
+    .boom-cta { margin: 0; color: var(--muted); font-size: .8rem; }
+    .reveal-card {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      background: var(--surface);
+      border: 2px solid var(--reveal, var(--line));
+      border-radius: 14px;
+      padding: 12px;
+      animation: rise .6s ease both;
+    }
+    .reveal-card[hidden] { display: none; }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+    .reveal-art {
+      width: 72px;
+      height: 72px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      background: linear-gradient(160deg, var(--reveal), color-mix(in srgb, var(--reveal) 30%, #000));
+    }
+    .reveal-text { min-width: 0; }
+    .reveal-text p { margin: 0; }
+    .reveal-title { font-weight: 800; font-size: 1.05rem; }
+    .reveal-artist { color: var(--muted); font-size: .85rem; }
+    .reveal-meta { color: var(--reveal); font-size: .78rem; font-weight: 700; margin-top: 4px !important; }
+    .reveal-why { color: var(--text-2); font-size: .82rem; margin-top: 4px !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .boombox.is-playing .b-reel, .boombox.is-playing .b-speaker, .boombox.is-shaking, .puff, .reveal-card { animation: none; }
+    }
+
     .tile {
       width: 100%;
       text-align: left;
@@ -251,6 +365,7 @@
           <ul class="grid">
             <li><button class="tile" type="button" aria-pressed="false" style="--song:#2ec4b6"><span class="art"></span><span class="title">Neon Tide</span><span class="artist">Halcyon Drive</span></button></li>
             <li><button class="tile" type="button" aria-pressed="false" style="--song:#ffb703"><span class="art"></span><span class="title">Paper Lanterns</span><span class="artist">Mira Okoye</span></button></li>
+            <li><button class="tile" type="button" aria-pressed="false" style="--song:#06d6a0"><span class="art"></span><span class="title">Low Orbit</span><span class="artist">Fennel</span></button></li>
           </ul>
         </section>
         <section class="group" aria-labelledby="g-rare">
@@ -258,14 +373,100 @@
           <ul class="grid">
             <li><button class="tile" type="button" aria-pressed="false" style="--song:#8d6bff"><span class="art"></span><span class="title">Slow Static</span><span class="artist">The Overgrowth</span></button></li>
             <li><button class="tile" type="button" aria-pressed="false" style="--song:#ff7a59"><span class="art"></span><span class="title">Cold Honey</span><span class="artist">Juno Vale</span></button></li>
+            <li><button class="tile" type="button" aria-pressed="false" style="--song:#3a86ff"><span class="art"></span><span class="title">Glass Highway</span><span class="artist">Static Bloom</span></button></li>
           </ul>
         </section>
-        <section class="group" aria-labelledby="g-wild">
-          <h3 id="g-wild">Wild cards <span>· new releases, hidden albums and genres you rarely explore</span></h3>
-          <ul class="grid">
-            <li><button class="tile" type="button" aria-pressed="false" style="--song:#3a86ff"><span class="art"></span><span class="title">Glass Highway</span><span class="artist">Static Bloom</span></button></li>
-            <li><button class="tile" type="button" aria-pressed="false" style="--song:#06d6a0"><span class="art"></span><span class="title">Low Orbit</span><span class="artist">Fennel</span></button></li>
-          </ul>
+        <section class="group rarest" aria-labelledby="g-rarest">
+          <h3 id="g-rarest">Your rarest find <span>· a deep cut almost nobody has heard</span></h3>
+          <div class="boom-stage">
+            <button class="boombox is-dusty" id="boombox" type="button" aria-describedby="boom-cta">
+              <svg viewBox="0 0 640 400" role="img" aria-labelledby="boom-title">
+                <title id="boom-title">A dusty old boombox</title>
+                <defs>
+                  <filter id="dust-noise" x="0" y="0" width="100%" height="100%">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="4" result="n"></feTurbulence>
+                    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.62  0 0 0 0 0.55  0 0 0 0 0.45  0 0 0 1.6 -0.55"></feColorMatrix>
+                  </filter>
+                  <clipPath id="boom-clip"><rect x="20" y="78" width="600" height="300" rx="24"></rect></clipPath>
+                  <pattern id="grille" width="14" height="14" patternUnits="userSpaceOnUse">
+                    <circle cx="7" cy="7" r="2.6" fill="#0b0b0b"></circle>
+                  </pattern>
+                </defs>
+
+                <!-- handle -->
+                <path class="b-body" d="M112 92 V38 Q112 22 128 22 H512 Q528 22 528 38 V92 H508 V44 H132 V92 Z"></path>
+                <rect class="b-grip" x="236" y="14" width="168" height="30" rx="6"></rect>
+                <path class="b-grip-lines" d="M262 18 v22 M290 18 v22 M350 18 v22 M378 18 v22"></path>
+
+                <!-- body -->
+                <rect class="b-body" x="20" y="78" width="600" height="300" rx="24"></rect>
+
+                <!-- speaker panels -->
+                <g class="b-speaker-side">
+                  <rect class="b-panel" x="38" y="96" width="156" height="262" rx="16"></rect>
+                  <rect class="b-vent" x="56" y="110" width="120" height="34" rx="6"></rect>
+                  <path class="b-vent-lines" d="M64 120 h104 M64 128 h104 M64 136 h104"></path>
+                  <rect class="b-switch" x="74" y="162" width="48" height="16" rx="4"></rect>
+                  <rect class="b-switch-knob" x="78" y="164" width="16" height="12" rx="2"></rect>
+                  <g class="b-speaker"><circle cx="116" cy="272" r="66" class="b-ring"></circle><circle cx="116" cy="272" r="56" fill="#151515"></circle><circle cx="116" cy="272" r="56" fill="url(#grille)"></circle></g>
+                </g>
+                <g class="b-speaker-side">
+                  <rect class="b-panel" x="446" y="96" width="156" height="262" rx="16"></rect>
+                  <rect class="b-vent" x="464" y="110" width="120" height="34" rx="6"></rect>
+                  <path class="b-vent-lines" d="M472 120 h104 M472 128 h104 M472 136 h104"></path>
+                  <g class="b-speaker"><circle cx="524" cy="272" r="66" class="b-ring"></circle><circle cx="524" cy="272" r="56" fill="#151515"></circle><circle cx="524" cy="272" r="56" fill="url(#grille)"></circle></g>
+                </g>
+
+                <!-- tape deck -->
+                <rect class="b-main" x="206" y="96" width="228" height="236" rx="10"></rect>
+                <path class="b-main-lines" d="M220 112 h32 M220 120 h32 M388 112 h32 M388 120 h32"></path>
+                <rect class="b-trim" x="250" y="106" width="140" height="122" rx="10"></rect>
+                <rect class="b-window" x="264" y="132" width="112" height="78" rx="6"></rect>
+                <g class="b-reel" style="transform-origin: 296px 171px"><circle cx="296" cy="171" r="15" class="b-reel-hub"></circle><path d="M296 158 v26 M283 171 h26" class="b-reel-spokes"></path></g>
+                <g class="b-reel" style="transform-origin: 344px 171px"><circle cx="344" cy="171" r="15" class="b-reel-hub"></circle><path d="M344 158 v26 M331 171 h26" class="b-reel-spokes"></path></g>
+                <!-- original badge: a double music note -->
+                <circle class="b-badge" cx="272" cy="120" r="10"></circle>
+                <path class="b-badge-note" d="M268 125 a2.6 2.6 0 1 1 0 -0.1 V114 l9 -2 v11 M277 123 a2.6 2.6 0 1 1 0 -0.1"></path>
+                <circle class="b-knob" cx="226" cy="190" r="9"></circle>
+                <rect class="b-keybed" x="244" y="244" width="152" height="34" rx="6"></rect>
+                <rect class="b-key" x="250" y="249" width="32" height="22" rx="3"></rect>
+                <rect class="b-key" x="286" y="249" width="32" height="22" rx="3"></rect>
+                <rect class="b-key" x="322" y="249" width="32" height="22" rx="3"></rect>
+                <rect class="b-key" x="358" y="249" width="32" height="22" rx="3"></rect>
+                <path class="b-main" d="M262 332 L292 300 H348 L378 332 Z"></path>
+                <path class="b-sticker" d="M276 326 l12 -14 v14 Z M364 326 l-12 -14 v14 Z"></path>
+                <path class="b-chin" d="M38 332 H602 V350 Q602 362 590 362 H50 Q38 362 38 350 Z"></path>
+
+                <!-- dust: noise film, cobweb, dust bunnies on the edges -->
+                <g class="b-dust" clip-path="url(#boom-clip)">
+                  <rect x="20" y="78" width="600" height="300" filter="url(#dust-noise)"></rect>
+                  <rect x="20" y="78" width="600" height="300" fill="#8c7b62" opacity=".28"></rect>
+                </g>
+                <g class="b-dust">
+                  <path d="M112 40 Q200 32 260 30 M380 30 Q460 32 528 40" class="b-dust-edge"></path>
+                  <path d="M40 84 Q160 76 300 82 Q460 74 600 84" class="b-dust-edge"></path>
+                </g>
+                <g class="b-web">
+                  <path d="M20 108 L74 78 M20 108 L56 122 M20 108 L40 150 M20 108 L82 96"></path>
+                  <path d="M30 102 Q36 112 32 120 M40 96 Q50 108 44 126 M52 90 Q64 104 54 132"></path>
+                  <path d="M620 330 L584 378 M620 330 L570 352 M620 330 L600 372"></path>
+                  <path d="M610 344 Q600 350 598 360 M600 336 Q588 348 590 366"></path>
+                </g>
+              </svg>
+              <span class="puffs" aria-hidden="true"></span>
+            </button>
+            <p class="boom-cta" id="boom-cta">Blow off the dust to reveal it</p>
+          </div>
+          <div class="reveal-card" id="reveal-card" hidden>
+            <span class="reveal-art" id="reveal-art"></span>
+            <div class="reveal-text">
+              <p class="reveal-title" id="reveal-title"></p>
+              <p class="reveal-artist" id="reveal-artist"></p>
+              <p class="reveal-meta" id="reveal-meta"></p>
+              <p class="reveal-why" id="reveal-why"></p>
+            </div>
+          </div>
+          <p class="sr-only" id="reveal-announce" aria-live="polite"></p>
         </section>
       </div>
     </section>
