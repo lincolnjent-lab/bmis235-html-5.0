@@ -1,0 +1,8 @@
+{
+  // Cloudflare deploy settings: publish the public/ folder as a static site (no build step).
+  "name": "bmis235-html-5-0",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public"
+  }
+}
