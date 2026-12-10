@@ -147,8 +147,13 @@
       list-style: none;
     }
     @media (min-width: 640px) {
-      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      .grid { gap: 14px; }
+      .tile .art { aspect-ratio: 5 / 2; }
     }
+    .group { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+    .groups { display: flex; flex-direction: column; gap: 16px; }
+    .group h3 { margin: 0; font-size: .85rem; font-weight: 700; }
+    .group h3 span { color: var(--muted); font-weight: 400; }
     .tile {
       width: 100%;
       text-align: left;
@@ -239,18 +244,33 @@
     </section>
 
     <section aria-labelledby="songs-label">
-      <h2 class="label" id="songs-label" style="margin-bottom: 8px">Your fresh finds <span class="soon">· sample picks until recommendations are built</span></h2>
-      <ul class="grid">
-        <li><button class="tile" type="button" aria-pressed="false" style="--song:#2ec4b6"><span class="art"></span><span class="title">Neon Tide</span><span class="artist">Halcyon Drive</span></button></li>
-        <li><button class="tile" type="button" aria-pressed="false" style="--song:#ffb703"><span class="art"></span><span class="title">Paper Lanterns</span><span class="artist">Mira Okoye</span></button></li>
-        <li><button class="tile" type="button" aria-pressed="false" style="--song:#8d6bff"><span class="art"></span><span class="title">Slow Static</span><span class="artist">The Overgrowth</span></button></li>
-        <li><button class="tile" type="button" aria-pressed="false" style="--song:#ff7a59"><span class="art"></span><span class="title">Cold Honey</span><span class="artist">Juno Vale</span></button></li>
-        <li><button class="tile" type="button" aria-pressed="false" style="--song:#3a86ff"><span class="art"></span><span class="title">Glass Highway</span><span class="artist">Static Bloom</span></button></li>
-        <li><button class="tile" type="button" aria-pressed="false" style="--song:#06d6a0"><span class="art"></span><span class="title">Low Orbit</span><span class="artist">Fennel</span></button></li>
-      </ul>
+      <h2 class="label" id="songs-label" style="margin-bottom: 10px">Your fresh finds <span class="soon">· sample picks until recommendations are built</span></h2>
+      <div class="groups">
+        <section class="group" aria-labelledby="g-main">
+          <h3 id="g-main">From your main genres <span>· new songs in what you play most</span></h3>
+          <ul class="grid">
+            <li><button class="tile" type="button" aria-pressed="false" style="--song:#2ec4b6"><span class="art"></span><span class="title">Neon Tide</span><span class="artist">Halcyon Drive</span></button></li>
+            <li><button class="tile" type="button" aria-pressed="false" style="--song:#ffb703"><span class="art"></span><span class="title">Paper Lanterns</span><span class="artist">Mira Okoye</span></button></li>
+          </ul>
+        </section>
+        <section class="group" aria-labelledby="g-rare">
+          <h3 id="g-rare">From your rarer genres <span>· the styles you dip into now and then</span></h3>
+          <ul class="grid">
+            <li><button class="tile" type="button" aria-pressed="false" style="--song:#8d6bff"><span class="art"></span><span class="title">Slow Static</span><span class="artist">The Overgrowth</span></button></li>
+            <li><button class="tile" type="button" aria-pressed="false" style="--song:#ff7a59"><span class="art"></span><span class="title">Cold Honey</span><span class="artist">Juno Vale</span></button></li>
+          </ul>
+        </section>
+        <section class="group" aria-labelledby="g-wild">
+          <h3 id="g-wild">Wild cards <span>· new releases, hidden albums and genres you rarely explore</span></h3>
+          <ul class="grid">
+            <li><button class="tile" type="button" aria-pressed="false" style="--song:#3a86ff"><span class="art"></span><span class="title">Glass Highway</span><span class="artist">Static Bloom</span></button></li>
+            <li><button class="tile" type="button" aria-pressed="false" style="--song:#06d6a0"><span class="art"></span><span class="title">Low Orbit</span><span class="artist">Fennel</span></button></li>
+          </ul>
+        </section>
+      </div>
     </section>
 
-    <button class="generate" type="button" data-soon>Generate 5 more</button>
+    <button class="generate" type="button" data-soon>Generate 6 more</button>
     <p class="note">Song picks are placeholders for now. Recommendations from your taste are coming next.</p>
   </main>
 
