@@ -5,15 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fresh Finds · Music Discovery</title>
   <meta name="description" content="Upload your Apple Music history and discover songs you've never heard.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@700&display=swap">
   <style>
     :root {
       --bg: #141414;
       --surface: #1f1f21;
       --surface-2: #2a2a2d;
+      --line: #3a3a3e;
       --text: #ffffff;
+      --text-2: #d1d1d6;
       --muted: #a1a1a6;
-      --accent: #fa243c;
-      --radius: 14px;
+      --red: #fa243c;
+      --accent: var(--red);
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; }
@@ -23,124 +28,155 @@
       flex-direction: column;
       background: var(--bg);
       color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       line-height: 1.4;
     }
-    .accent-bar {
-      height: 6px;
-      background: var(--accent);
-      transition: background-color .25s ease;
-    }
-    main {
-      flex: 1;
-      width: 100%;
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 32px 24px 48px;
-    }
-    header {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    h1 {
-      margin: 0;
-      font-size: clamp(2rem, 6vw, 2.75rem);
-      line-height: 1.05;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-    h1 span {
-      display: block;
-      color: var(--accent);
-      transition: color .25s ease;
-    }
-    .tagline {
-      margin: 8px 0 0;
-      color: var(--muted);
-      font-size: .95rem;
-    }
-    .btn {
-      appearance: none;
-      border: 0;
-      border-radius: 10px;
-      padding: 12px 16px;
-      font: inherit;
-      font-weight: 700;
-      font-size: .9rem;
-      background: #fff;
-      color: #000;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .btn:hover { background: #e8e8ea; }
-    .btn:focus-visible, .tile:focus-visible {
+    button { font: inherit; cursor: pointer; }
+    button:focus-visible {
       outline: 3px solid var(--accent);
       outline-offset: 3px;
     }
+
+    .accent-bar { height: 4px; background: var(--accent); transition: background-color .25s ease; }
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    h1 {
+      margin: 0;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: clamp(1.6rem, 5vw, 2.2rem);
+      letter-spacing: -0.02em;
+    }
+    h1 span { color: var(--accent); transition: color .25s ease; }
+    .btn-outline {
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text);
+      font-weight: 600;
+      font-size: .85rem;
+    }
+    .btn-outline:hover { background: var(--surface); }
+
+    .label {
+      margin: 0;
+      font-size: .75rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .taste {
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .chips li {
+      border-radius: 999px;
+      padding: 6px 10px;
+      background: var(--surface-2);
+      font-size: .78rem;
+      font-weight: 600;
+    }
+    .taste p { margin: 0; color: var(--text-2); font-size: .85rem; }
+
+    .dial-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .dial {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      background: var(--surface);
+      border-radius: 12px;
+    }
+    .dial button {
+      min-height: 44px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text);
+      font-weight: 700;
+      font-size: .85rem;
+      transition: background-color .2s ease, color .2s ease;
+    }
+    .dial button:hover { background: var(--surface-2); }
+    .dial button[aria-pressed="true"] { background: var(--accent); color: #000; }
+    .hint { margin: 0; color: var(--muted); font-size: .8rem; }
+
     .grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 14px;
-      list-style: none;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
       margin: 0;
       padding: 0;
+      list-style: none;
+    }
+    @media (min-width: 640px) {
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     }
     .tile {
-      display: block;
       width: 100%;
       text-align: left;
       background: var(--surface);
-      color: inherit;
+      color: var(--text);
       border: 2px solid transparent;
-      border-radius: var(--radius);
-      padding: 10px 10px 14px;
-      font: inherit;
-      cursor: pointer;
+      border-radius: 12px;
+      padding: 6px 6px 10px;
       transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
     }
-    .tile:hover, .tile:focus-visible {
-      transform: translateY(-4px);
+    .tile:hover, .tile:focus-visible, .tile[aria-pressed="true"] {
       border-color: var(--song);
-      box-shadow: 0 10px 24px -12px var(--song);
+      box-shadow: 0 10px 24px -14px var(--song);
     }
+    .tile:hover, .tile:focus-visible { transform: translateY(-3px); }
+    .tile:focus-visible { outline: none; }
     .art {
       display: block;
-      aspect-ratio: 1;
-      border-radius: 10px;
-      margin-bottom: 10px;
+      aspect-ratio: 16 / 10;
+      border-radius: 8px;
+      margin-bottom: 6px;
       background: linear-gradient(160deg, var(--song), color-mix(in srgb, var(--song) 30%, #000));
     }
-    .title { display: block; font-weight: 800; }
-    .artist { display: block; color: var(--muted); font-size: .9rem; }
+    .title { display: block; font-weight: 700; font-size: .85rem; }
+    .artist { display: block; color: var(--muted); font-size: .78rem; }
+
     .generate {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100%;
-      aspect-ratio: auto;
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
       background: var(--accent);
       color: #000;
       font-weight: 800;
-      font-size: 1.1rem;
-      transition: background-color .25s ease, transform .2s ease;
+      font-size: .9rem;
+      transition: background-color .25s ease;
     }
-    .generate:hover, .generate:focus-visible { border-color: transparent; box-shadow: none; }
-    .note {
-      margin: 20px 0 0;
-      color: var(--muted);
-      font-size: .85rem;
-    }
+    .note { margin: 0; color: var(--muted); font-size: .78rem; text-align: center; }
+
     footer {
       border-top: 1px solid var(--surface-2);
-      padding: 20px 24px;
+      padding: 14px 16px;
       text-align: center;
       color: var(--muted);
-      font-size: .9rem;
+      font-size: .8rem;
     }
     footer strong { color: var(--text); }
+
     @media (prefers-reduced-motion: reduce) {
       * { transition: none !important; }
     }
@@ -151,22 +187,45 @@
 
   <main>
     <header>
-      <div>
-        <h1>Fresh <span>finds</span></h1>
-        <p class="tagline">Songs you've never heard, picked from what you love.</p>
-      </div>
-      <button class="btn" type="button" id="upload">Upload export</button>
+      <h1>Fresh <span>finds</span></h1>
+      <button class="btn-outline" type="button" data-soon>New upload</button>
     </header>
 
-    <ul class="grid" id="grid">
-      <li><button class="tile" type="button" style="--song:#2ec4b6"><span class="art"></span><span class="title">Neon Tide</span><span class="artist">Halcyon Drive</span></button></li>
-      <li><button class="tile" type="button" style="--song:#ffb703"><span class="art"></span><span class="title">Paper Lanterns</span><span class="artist">Mira Okoye</span></button></li>
-      <li><button class="tile" type="button" style="--song:#8d6bff"><span class="art"></span><span class="title">Slow Static</span><span class="artist">The Overgrowth</span></button></li>
-      <li><button class="tile" type="button" style="--song:#ff7a59"><span class="art"></span><span class="title">Cold Honey</span><span class="artist">Juno Vale</span></button></li>
-      <li><button class="tile" type="button" style="--song:#3a86ff"><span class="art"></span><span class="title">Glass Highway</span><span class="artist">Static Bloom</span></button></li>
-      <li><button class="tile generate" type="button" id="more">Generate 5 more</button></li>
-    </ul>
+    <section class="taste" aria-labelledby="taste-label">
+      <h2 class="label" id="taste-label">Your taste, from your upload</h2>
+      <ul class="chips">
+        <li>Halcyon Drive</li>
+        <li>Mira Okoye</li>
+        <li>Juno Vale</li>
+        <li>Tall Pines</li>
+        <li>Marlow</li>
+      </ul>
+      <p>Mostly dream pop, indie and R&amp;B, played late at night.</p>
+    </section>
 
+    <section class="dial-wrap" aria-labelledby="dial-label">
+      <h2 class="label" id="dial-label">Discovery dial</h2>
+      <div class="dial" role="group" aria-labelledby="dial-label">
+        <button type="button" aria-pressed="false" data-hint="Close to the artists you already love.">Play it safe</button>
+        <button type="button" aria-pressed="true" data-hint="Half familiar, half new territory.">Balanced</button>
+        <button type="button" aria-pressed="false" data-hint="New genres and deep cuts, still matched to your mood.">Get weird</button>
+      </div>
+      <p class="hint" id="dial-hint" aria-live="polite">Half familiar, half new territory.</p>
+    </section>
+
+    <section aria-labelledby="songs-label">
+      <h2 class="label" id="songs-label" style="margin-bottom: 8px">Your fresh finds</h2>
+      <ul class="grid">
+        <li><button class="tile" type="button" aria-pressed="false" style="--song:#2ec4b6"><span class="art"></span><span class="title">Neon Tide</span><span class="artist">Halcyon Drive</span></button></li>
+        <li><button class="tile" type="button" aria-pressed="false" style="--song:#ffb703"><span class="art"></span><span class="title">Paper Lanterns</span><span class="artist">Mira Okoye</span></button></li>
+        <li><button class="tile" type="button" aria-pressed="false" style="--song:#8d6bff"><span class="art"></span><span class="title">Slow Static</span><span class="artist">The Overgrowth</span></button></li>
+        <li><button class="tile" type="button" aria-pressed="false" style="--song:#ff7a59"><span class="art"></span><span class="title">Cold Honey</span><span class="artist">Juno Vale</span></button></li>
+        <li><button class="tile" type="button" aria-pressed="false" style="--song:#3a86ff"><span class="art"></span><span class="title">Glass Highway</span><span class="artist">Static Bloom</span></button></li>
+        <li><button class="tile" type="button" aria-pressed="false" style="--song:#06d6a0"><span class="art"></span><span class="title">Low Orbit</span><span class="artist">Fennel</span></button></li>
+      </ul>
+    </section>
+
+    <button class="generate" type="button" data-soon>Generate 5 more</button>
     <p class="note">Preview with placeholder songs. Uploading your Apple Music history is coming soon.</p>
   </main>
 
@@ -175,22 +234,38 @@
   </footer>
 
   <script>
-    // Recolor the accent (top bar, headline word, generate tile) to the hovered or focused song's color.
     const root = document.documentElement;
-    const DEFAULT_ACCENT = '#fa243c';
-    document.querySelectorAll('.tile:not(.generate)').forEach((tile) => {
-      const color = tile.style.getPropertyValue('--song');
-      const set = () => root.style.setProperty('--accent', color);
-      const reset = () => root.style.setProperty('--accent', DEFAULT_ACCENT);
-      tile.addEventListener('mouseenter', set);
-      tile.addEventListener('focus', set);
-      tile.addEventListener('mouseleave', reset);
-      tile.addEventListener('blur', reset);
+    const setAccent = (color) => root.style.setProperty('--accent', color || 'var(--red)');
+
+    // Discovery dial: one option pressed at a time.
+    const dialButtons = document.querySelectorAll('.dial button');
+    const hint = document.getElementById('dial-hint');
+    dialButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        dialButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        hint.textContent = btn.dataset.hint;
+      });
     });
 
-    const soon = () => alert('Coming soon: this will work once uploads and recommendations are built.');
-    document.getElementById('upload').addEventListener('click', soon);
-    document.getElementById('more').addEventListener('click', soon);
+    // Song tiles: hover or focus previews the song's color; click picks it (click again to clear).
+    const tiles = document.querySelectorAll('.tile');
+    let picked = null;
+    const songColor = (tile) => tile && tile.style.getPropertyValue('--song');
+    tiles.forEach((tile) => {
+      tile.addEventListener('mouseenter', () => setAccent(songColor(tile)));
+      tile.addEventListener('focus', () => setAccent(songColor(tile)));
+      tile.addEventListener('mouseleave', () => setAccent(songColor(picked)));
+      tile.addEventListener('blur', () => setAccent(songColor(picked)));
+      tile.addEventListener('click', () => {
+        picked = picked === tile ? null : tile;
+        tiles.forEach((t) => t.setAttribute('aria-pressed', String(t === picked)));
+        setAccent(songColor(picked) || songColor(tile));
+      });
+    });
+
+    document.querySelectorAll('[data-soon]').forEach((btn) => {
+      btn.addEventListener('click', () => alert('Coming soon: this will work once uploads and recommendations are built.'));
+    });
   </script>
 </body>
 </html>
