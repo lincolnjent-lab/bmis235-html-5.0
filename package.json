@@ -1,8 +1,0 @@
-{
-  "name": "bmis235-html-5-0",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "test": "TZ=UTC node --test tests/parse.test.js"
-  }
-}
