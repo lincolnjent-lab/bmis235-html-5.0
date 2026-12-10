@@ -96,6 +96,25 @@
     }
     .taste p { margin: 0; color: var(--text-2); font-size: .85rem; }
 
+    .taste-body { display: flex; flex-direction: column; gap: 10px; }
+    .taste-body[hidden] { display: none; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-solid {
+      min-height: 44px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 10px;
+      background: #fff;
+      color: #000;
+      font-weight: 700;
+      font-size: .85rem;
+    }
+    .btn-solid:hover { background: #e8e8ea; }
+    .chips li span { color: var(--muted); font-weight: 600; margin-left: 4px; }
+    .stats { color: var(--muted) !important; font-size: .78rem !important; }
+    .error { margin: 0; color: #ff8a8a; font-size: .85rem; }
+    .soon { text-transform: none; letter-spacing: 0; font-weight: 400; }
+
     .dial-wrap { display: flex; flex-direction: column; gap: 8px; }
     .dial {
       display: grid;
@@ -188,19 +207,25 @@
   <main>
     <header>
       <h1>Fresh <span>finds</span></h1>
-      <button class="btn-outline" type="button" data-soon>New upload</button>
+      <button class="btn-outline" type="button" data-pick-file>New upload</button>
     </header>
 
     <section class="taste" aria-labelledby="taste-label">
-      <h2 class="label" id="taste-label">Your taste, from your upload</h2>
-      <ul class="chips">
-        <li>Halcyon Drive</li>
-        <li>Mira Okoye</li>
-        <li>Juno Vale</li>
-        <li>Tall Pines</li>
-        <li>Marlow</li>
-      </ul>
-      <p>Mostly dream pop, indie and R&amp;B, played late at night.</p>
+      <h2 class="label" id="taste-label">Your taste</h2>
+      <div id="taste-empty" class="taste-body">
+        <p>Upload your Apple Music export to see your top artists and genres. Your file stays in your browser and is never uploaded anywhere.</p>
+        <div class="actions">
+          <button class="btn-solid" type="button" data-pick-file>Upload export</button>
+          <button class="btn-outline" type="button" id="try-sample">Try sample data</button>
+        </div>
+      </div>
+      <div id="taste-full" class="taste-body" hidden>
+        <ul class="chips" id="artist-chips"></ul>
+        <p id="taste-summary"></p>
+        <p class="stats" id="taste-stats"></p>
+      </div>
+      <p class="error" id="upload-error" role="alert" hidden></p>
+      <input type="file" id="file-input" accept=".csv,text/csv" hidden>
     </section>
 
     <section class="dial-wrap" aria-labelledby="dial-label">
@@ -214,7 +239,7 @@
     </section>
 
     <section aria-labelledby="songs-label">
-      <h2 class="label" id="songs-label" style="margin-bottom: 8px">Your fresh finds</h2>
+      <h2 class="label" id="songs-label" style="margin-bottom: 8px">Your fresh finds <span class="soon">· sample picks until recommendations are built</span></h2>
       <ul class="grid">
         <li><button class="tile" type="button" aria-pressed="false" style="--song:#2ec4b6"><span class="art"></span><span class="title">Neon Tide</span><span class="artist">Halcyon Drive</span></button></li>
         <li><button class="tile" type="button" aria-pressed="false" style="--song:#ffb703"><span class="art"></span><span class="title">Paper Lanterns</span><span class="artist">Mira Okoye</span></button></li>
@@ -226,46 +251,13 @@
     </section>
 
     <button class="generate" type="button" data-soon>Generate 5 more</button>
-    <p class="note">Preview with placeholder songs. Uploading your Apple Music history is coming soon.</p>
+    <p class="note">Song picks are placeholders for now. Recommendations from your taste are coming next.</p>
   </main>
 
   <footer>
     Built by <strong>Lincoln Jent</strong> · BMIS 235
   </footer>
 
-  <script>
-    const root = document.documentElement;
-    const setAccent = (color) => root.style.setProperty('--accent', color || 'var(--red)');
-
-    // Discovery dial: one option pressed at a time.
-    const dialButtons = document.querySelectorAll('.dial button');
-    const hint = document.getElementById('dial-hint');
-    dialButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        dialButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-        hint.textContent = btn.dataset.hint;
-      });
-    });
-
-    // Song tiles: hover or focus previews the song's color; click picks it (click again to clear).
-    const tiles = document.querySelectorAll('.tile');
-    let picked = null;
-    const songColor = (tile) => tile && tile.style.getPropertyValue('--song');
-    tiles.forEach((tile) => {
-      tile.addEventListener('mouseenter', () => setAccent(songColor(tile)));
-      tile.addEventListener('focus', () => setAccent(songColor(tile)));
-      tile.addEventListener('mouseleave', () => setAccent(songColor(picked)));
-      tile.addEventListener('blur', () => setAccent(songColor(picked)));
-      tile.addEventListener('click', () => {
-        picked = picked === tile ? null : tile;
-        tiles.forEach((t) => t.setAttribute('aria-pressed', String(t === picked)));
-        setAccent(songColor(picked) || songColor(tile));
-      });
-    });
-
-    document.querySelectorAll('[data-soon]').forEach((btn) => {
-      btn.addEventListener('click', () => alert('Coming soon: this will work once uploads and recommendations are built.'));
-    });
-  </script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
