@@ -37,23 +37,5 @@ export function initMascot({ guy, track, bubble, dial }) {
   window.addEventListener('resize', () => moveTo(pressed(), false));
   moveTo(pressed(), false);
 
-  // Eyes follow the cursor around the page.
-  const pupils = guy.querySelectorAll('.g-pupil');
-  let frame = 0;
-  window.addEventListener('mousemove', (e) => {
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      const r = guy.getBoundingClientRect();
-      const dx = e.clientX - (r.left + r.width / 2);
-      const dy = e.clientY - (r.top + r.height * 0.44);
-      const len = Math.hypot(dx, dy) || 1;
-      const face = Number(guy.style.getPropertyValue('--face') || 1);
-      const px = (dx / len) * 4 * face; // the body may be mirrored
-      const py = (dy / len) * 3.5;
-      pupils.forEach((p) => { p.style.transform = `translate(${px}px, ${py}px)`; });
-    });
-  });
-
   return { moveTo, settle: () => moveTo(pressed()) };
 }

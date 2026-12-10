@@ -4,12 +4,10 @@ import { setBaseAccent } from './accent.js';
 // Each click shakes it and blows away a layer of dust; the 4th reveals the song.
 
 const CLICKS = 4;
-const CTA = ['Blow off the dust to reveal it (4 clicks)', 'Keep going: 3 more', 'Almost there: 2 more', 'One more!'];
 
 export function initBoombox({ boombox, song, $, announce }) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let clicks = 0;
-  $('boom-cta').textContent = CTA[0];
   boombox.setAttribute('aria-label', 'A dusty boombox. Click 4 times to blow off the dust and reveal your rarest find.');
 
   boombox.addEventListener('click', () => {
@@ -28,7 +26,6 @@ export function initBoombox({ boombox, song, $, announce }) {
       puffDust(boombox, 6 + left * 3);
     }
     if (left > 0) {
-      $('boom-cta').textContent = CTA[clicks];
       announce(`${left} more ${left === 1 ? 'click' : 'clicks'} to go.`);
       return;
     }
@@ -77,7 +74,6 @@ function showCard(song, $, boombox, announce) {
   $('reveal-meta').textContent = song.meta;
   $('reveal-why').textContent = song.why;
   card.hidden = false;
-  $('boom-cta').textContent = 'Click the boombox to pause or play';
   boombox.setAttribute('aria-label', `Boombox playing ${song.title} by ${song.artist}. Click to pause or play.`);
   announce(`Your rarest find: ${song.title} by ${song.artist}.`);
   setBaseAccent(color);

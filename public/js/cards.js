@@ -90,50 +90,71 @@ function flash(btn, text) {
   setTimeout(() => { btn.textContent = old; }, 1400);
 }
 
-// ---- Back art: even cards get an AA battery, odd cards get exposed wires, each one different ----
+// ---- Back art: a small flat icon in the corner. Even cards get a battery, odd cards get wires ----
 
-const BATTERIES = [
-  { body: '#1b1b1b', cap: '#c87533', rot: -28, x: 50 },
-  { body: '#2c6e49', cap: '#e9c46a', rot: 22, x: 48 },
-  { body: '#1f4e79', cap: '#d9d9d9', rot: -12, x: 54 }
-];
-const WIRES = [
-  { colors: ['#e63946', '#f1c40f', '#2a9d8f'], spark: [70, 34] },
-  { colors: ['#1d3557', '#e76f51', '#8ecae6'], spark: [28, 40] },
-  { colors: ['#6a4c93', '#ffca3a', '#8ac926'], spark: [62, 26] }
-];
+const BATTERIES = [lowBattery, batteryPair, singleBattery];
+const WIRES = [coiledWire, cutCable, looseWires];
 
 function backArt(i) {
   const n = Math.floor(i / 2) % 3;
-  return i % 2 === 0 ? battery(BATTERIES[n]) : wires(WIRES[n], n);
+  return `<svg viewBox="0 0 120 70" aria-hidden="true">${(i % 2 === 0 ? BATTERIES : WIRES)[n]()}</svg>`;
 }
 
-function battery({ body, cap, rot, x }) {
-  return `<svg viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice">
-    <g transform="rotate(${rot} ${x} 78)">
-      <rect x="${x - 6}" y="20" width="12" height="9" rx="2" fill="#b9b9b9"/>
-      <rect x="${x - 19}" y="27" width="38" height="104" rx="8" fill="${body}"/>
-      <rect x="${x - 19}" y="27" width="38" height="34" rx="8" fill="${cap}"/>
-      <rect x="${x - 19}" y="50" width="38" height="11" fill="${cap}"/>
-      <rect x="${x - 13}" y="32" width="5" height="94" rx="2.5" fill="#fff" opacity=".18"/>
-      <text x="${x}" y="88" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="15" fill="#fff">AA</text>
-      <text x="${x}" y="104" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="8" fill="#fff" opacity=".8">1.5V</text>
-      <text x="${x}" y="45" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="14" fill="#111">+</text>
-    </g>
-  </svg>`;
+// Outline battery that's nearly empty.
+function lowBattery() {
+  return `<rect x="6" y="14" width="80" height="42" rx="8" fill="none" stroke="#d4d4d8" stroke-width="5"/>
+    <rect x="86" y="26" width="9" height="18" rx="3" fill="#d4d4d8"/>
+    <rect x="14" y="22" width="12" height="26" rx="2" fill="#fa243c"/>`;
 }
 
-function wires({ colors, spark }, n) {
-  const paths = [
-    ['M10 140 C 18 100, 60 112, 58 70 S 30 40, 44 22', 'M40 140 C 44 110, 86 108, 80 76 S 60 52, 74 30', 'M78 140 C 70 116, 30 118, 24 90 S 10 60, 22 44'],
-    ['M90 140 C 80 104, 40 116, 36 78 S 54 46, 30 30', 'M60 140 C 62 112, 16 110, 20 80 S 44 60, 26 46', 'M24 140 C 36 116, 80 118, 78 86 S 60 58, 76 40'],
-    ['M50 140 C 50 110, 20 104, 26 76 S 64 52, 58 20', 'M16 140 C 30 120, 70 120, 72 92 S 44 62, 66 36', 'M86 140 C 76 120, 52 108, 64 80 S 90 60, 78 44']
-  ][n];
-  const ends = [[[44, 22], [74, 30], [22, 44]], [[30, 30], [26, 46], [76, 40]], [[58, 20], [66, 36], [78, 44]]][n];
-  const strands = ([x, y]) => `<path d="M${x} ${y} l-4 -7 M${x} ${y} l0 -8 M${x} ${y} l4 -7" stroke="#d08b4b" stroke-width="1.6" stroke-linecap="round"/>`;
-  return `<svg viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice">
-    ${paths.map((d, k) => `<path d="${d}" fill="none" stroke="${colors[k]}" stroke-width="6" stroke-linecap="round"/>`).join('')}
-    ${ends.map(strands).join('')}
-    <path d="M${spark[0]} ${spark[1] - 8} l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2 Z" fill="#ffe066"/>
-  </svg>`;
+// Two AA batteries stacked, offset.
+function batteryPair() {
+  const aa = (x, y, flip) => {
+    const cap = flip ? x : x + 40;
+    const nub = flip ? x - 4 : x + 64;
+    return `<rect x="${x}" y="${y}" width="64" height="24" rx="12" fill="#2b2d6e"/>
+      <rect x="${cap}" y="${y}" width="24" height="24" fill="#f2c14e" ${flip ? 'rx="12"' : ''}/>
+      <rect x="${flip ? x + 12 : x + 40}" y="${y}" width="12" height="24" fill="#f2c14e"/>
+      <rect x="${nub}" y="${y + 7}" width="4" height="10" rx="2" fill="#f7e7b4"/>
+      <text x="${flip ? x + 20 : x + 50}" y="${y + 16}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="11" fill="#2b2d6e">+</text>`;
+  };
+  return aa(26, 10, false) + aa(34, 36, true);
+}
+
+// One AA battery lying at a slight angle.
+function singleBattery() {
+  return `<g transform="rotate(-14 60 35)">
+    <rect x="22" y="24" width="72" height="24" rx="12" fill="#1f6f5c"/>
+    <rect x="70" y="24" width="24" height="24" rx="12" fill="#e9e3d0"/>
+    <rect x="70" y="24" width="12" height="24" fill="#e9e3d0"/>
+    <rect x="94" y="31" width="4" height="10" rx="2" fill="#bfbfbf"/>
+    <text x="46" y="40" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="10" fill="#e9e3d0">AA</text>
+  </g>`;
+}
+
+const strands = (x, y, a) => ['#ffd166', '#06d6a0', '#ef476f'].map((c, k) =>
+  `<path d="M${x} ${y} l${Math.cos(a + (k - 1) * .35) * 9} ${Math.sin(a + (k - 1) * .35) * 9}" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`).join('');
+
+// Red cable coiled into a loop with stripped ends.
+function coiledWire() {
+  return `<path d="M14 18 C 26 30, 22 46, 40 54 C 62 64, 86 52, 76 38 C 66 26, 40 34, 48 50 C 54 60, 78 62, 98 54" fill="none" stroke="#e5484d" stroke-width="6" stroke-linecap="round"/>
+    <path d="M14 18 C 26 30, 22 46, 40 54" fill="none" stroke="#ff8a8d" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+    ${strands(14, 18, -2.3)}${strands(98, 54, -0.3)}`;
+}
+
+// Thick lavender cable, bent, with colored wires poking out the end.
+function cutCable() {
+  return `<path d="M24 52 C 24 34, 50 22, 86 22" fill="none" stroke="#8f8ae0" stroke-width="12" stroke-linecap="round"/>
+    <path d="M24 52 C 24 36, 48 26, 84 25" fill="none" stroke="#b5b1f2" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="88" cy="22" rx="4" ry="7" fill="#d9d7fb"/>
+    <path d="M90 18 l12 -5 M91 21 l13 0 M90 25 l12 5" stroke-width="2.4" stroke-linecap="round" stroke="#ffd166"/>
+    <path d="M91 21 l13 0" stroke="#06d6a0" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M90 25 l12 5" stroke="#ef476f" stroke-width="2.4" stroke-linecap="round"/>`;
+}
+
+// Two short loose wires, crossed.
+function looseWires() {
+  return `<path d="M16 56 C 36 52, 50 30, 72 24" fill="none" stroke="#3a86ff" stroke-width="5" stroke-linecap="round"/>
+    <path d="M30 20 C 46 30, 64 50, 92 52" fill="none" stroke="#ffb703" stroke-width="5" stroke-linecap="round"/>
+    ${strands(72, 24, -0.4)}${strands(92, 52, 0.2)}`;
 }

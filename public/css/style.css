@@ -108,9 +108,6 @@ h1 span { color: var(--accent); transition: color .25s ease; }
 .guy.walking .g-foot:nth-of-type(2) { animation: step .18s ease-in-out infinite alternate-reverse; }
 @keyframes hop { to { transform: translateY(-5px) rotate(-3deg); } }
 @keyframes step { to { transform: translateY(-4px); } }
-.g-pupil { transition: transform .12s ease-out; }
-.g-lid { transform-box: fill-box; transform-origin: top; transform: scaleY(0); animation: blink 4.5s infinite; }
-@keyframes blink { 0%, 94%, 100% { transform: scaleY(0); } 97% { transform: scaleY(1); } }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .chips li {
   border-radius: 999px;
@@ -263,7 +260,6 @@ h1 span { color: var(--accent); transition: color .25s ease; }
   to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.8); }
 }
 
-.boom-cta { margin: 0; color: var(--muted); font-size: .8rem; }
 .reveal-card {
   display: flex;
   gap: 14px;
@@ -348,8 +344,8 @@ h1 span { color: var(--accent); transition: color .25s ease; }
   padding: 8px;
   cursor: pointer;
 }
-.back-art { position: absolute; inset: 0; pointer-events: none; }
-.back-art svg { width: 100%; height: 100%; }
+.back-art { position: absolute; top: 8px; left: 8px; width: min(46%, 92px); pointer-events: none; }
+.back-art svg { display: block; width: 100%; height: auto; }
 .back-actions { position: relative; display: flex; flex-direction: column; gap: 5px; }
 .back-btn {
   min-height: 32px;
@@ -461,7 +457,7 @@ footer strong { color: var(--text); }
 
 @media (prefers-reduced-motion: reduce) {
   .flip, .guy, .bubble::after { transition: none; }
-  .g-lid, .guy.walking .guy-body svg, .guy.walking .g-foot { animation: none; }
+  .guy.walking .guy-body svg, .guy.walking .g-foot { animation: none; }
 }
 
 #songs-area { display: flex; flex-direction: column; gap: 16px; }

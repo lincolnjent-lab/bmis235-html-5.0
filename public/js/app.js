@@ -89,7 +89,6 @@ function setMode(mode) {
 
 function press(btn) {
   dialButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-  $('dial-hint').textContent = btn.dataset.hint;
 }
 
 dialButtons.forEach((btn) => {

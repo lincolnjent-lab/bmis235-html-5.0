@@ -24,7 +24,7 @@
         <div id="bubble-taste">
           <h2 class="label" id="taste-label">Your taste</h2>
           <div id="taste-empty" class="taste-body">
-            <p>Hey! Upload your Apple Music export and I'll show you your top artists and genres. Your file stays in your browser and is never uploaded anywhere.</p>
+            <p>Hey! Show me your Apple Music export.</p>
             <div class="actions">
               <button class="btn-solid" type="button" data-pick-file>Upload export</button>
               <button class="btn-outline" type="button" id="try-sample">Try sample data</button>
@@ -39,7 +39,7 @@
         </div>
         <div id="bubble-style" hidden>
           <h2 class="label">Know your style</h2>
-          <p>Show me some album covers you love: screenshots of your library, a friend's playlist, or a photo of your record shelf. I'll read them and pick music to match.</p>
+          <p>Show me some album covers you love.</p>
         </div>
         <input type="file" id="file-input" accept=".csv,text/csv" hidden>
       </div>
@@ -72,8 +72,6 @@
                 <rect x="85" y="66" width="5" height="3" fill="#2bb5c4"></rect>
                 <path d="M38 19 H82 L90 32 V60 L72 80 H48 L30 60 V32 Z" fill="#e9b92d"></path>
                 <path d="M44 24 H76 M38 34 L44 24 M82 34 L76 24" stroke="#c8961a" stroke-width="1.5" fill="none"></path>
-                <g class="g-eye"><circle cx="46" cy="44" r="9.5" fill="#fff"></circle><circle class="g-pupil" cx="46" cy="44" r="4.2" fill="#111"></circle><ellipse class="g-lid" cx="46" cy="44" rx="10" ry="10" fill="#e9b92d"></ellipse></g>
-                <g class="g-eye"><circle cx="74" cy="44" r="9.5" fill="#fff"></circle><circle class="g-pupil" cx="74" cy="44" r="4.2" fill="#111"></circle><ellipse class="g-lid" cx="74" cy="44" rx="10" ry="10" fill="#e9b92d"></ellipse></g>
                 <path d="M53 58 Q60 64 67 58" stroke="#161616" stroke-width="2.5" fill="none" stroke-linecap="round"></path>
                 <path d="M54 66 H66 V82 H54 Z" fill="#161616"></path>
                 <circle cx="37" cy="54" r="3.2" fill="#e8594f" opacity=".55"></circle>
@@ -87,11 +85,10 @@
     <section class="dial-wrap" aria-labelledby="dial-label">
       <h2 class="label" id="dial-label">Discovery dial</h2>
       <div class="dial" id="dial" role="group" aria-labelledby="dial-label">
-        <button type="button" aria-pressed="true" data-mode="songs" data-hint="Close to the artists you already love.">Play it safe</button>
-        <button type="button" aria-pressed="false" data-mode="style" data-hint="Show me album covers and I'll work out your style.">Know your style</button>
-        <button type="button" aria-pressed="false" data-mode="songs" data-hint="New genres and deep cuts, still matched to your mood.">Get weird</button>
+        <button type="button" aria-pressed="true" data-mode="songs">Play it safe</button>
+        <button type="button" aria-pressed="false" data-mode="style">Know your style</button>
+        <button type="button" aria-pressed="false" data-mode="songs">Get weird</button>
       </div>
-      <p class="hint" id="dial-hint" aria-live="polite">Close to the artists you already love.</p>
     </section>
 
     <section class="style-panel" id="style-panel" aria-labelledby="style-label" hidden>
@@ -100,7 +97,6 @@
         <input type="file" id="shot-input" accept="image/*" multiple>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3M12 15V4M7 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
         <span class="drop-title">Add album screenshots</span>
-        <span class="drop-sub">Click to choose, or drag images here. Up to 12.</span>
       </label>
       <ul class="shots" id="shots"></ul>
       <button class="generate" type="button" id="analyze" disabled>Find music from these</button>
@@ -109,10 +105,10 @@
 
     <div id="songs-area">
       <section aria-labelledby="songs-label">
-        <h2 class="label" id="songs-label" style="margin-bottom: 10px">Your fresh finds <span class="soon">· sample picks until recommendations are built</span></h2>
+        <h2 class="label" id="songs-label" style="margin-bottom: 10px">Your fresh finds</h2>
         <div class="groups">
         <section class="group" aria-labelledby="g-main">
-          <h3 id="g-main">From your main genres <span>· new songs in what you play most</span></h3>
+          <h3 id="g-main">From your main genres</h3>
           <ul class="grid">
             <li class="card" style="--song:#2ec4b6" data-title="Neon Tide" data-artist="Halcyon Drive">
               <div class="flip">
@@ -165,7 +161,7 @@
           </ul>
         </section>
         <section class="group" aria-labelledby="g-rare">
-          <h3 id="g-rare">From your rarer genres <span>· the styles you dip into now and then</span></h3>
+          <h3 id="g-rare">From your rarer genres</h3>
           <ul class="grid">
             <li class="card" style="--song:#8d6bff" data-title="Slow Static" data-artist="The Overgrowth">
               <div class="flip">
@@ -218,9 +214,9 @@
           </ul>
         </section>
         <section class="group rarest" aria-labelledby="g-rarest">
-          <h3 id="g-rarest">Your rarest find <span>· a deep cut almost nobody has heard</span></h3>
+          <h3 id="g-rarest">Your rarest find</h3>
           <div class="boom-stage">
-            <button class="boombox is-dusty" id="boombox" type="button" aria-describedby="boom-cta">
+            <button class="boombox is-dusty" id="boombox" type="button">
               <svg viewBox="0 0 640 400" role="img" aria-labelledby="boom-title">
                 <title id="boom-title">A dusty old boombox</title>
                 <defs>
@@ -296,7 +292,6 @@
               </svg>
               <span class="puffs" aria-hidden="true"></span>
             </button>
-            <p class="boom-cta" id="boom-cta">Blow off the dust to reveal it</p>
           </div>
           <div class="reveal-card" id="reveal-card" hidden>
             <span class="reveal-art" id="reveal-art"></span>
@@ -312,7 +307,6 @@
       </section>
 
       <button class="generate" type="button" data-soon>Generate 6 more</button>
-      <p class="note">Song picks are placeholders for now. Recommendations from your taste are coming next.</p>
     </div>
     <p class="sr-only" id="card-announce" aria-live="polite"></p>
   </main>
