@@ -131,15 +131,19 @@ async function findGenre(url) {
   if (!artist) return json({ error: 'Send artist.' }, 400);
   const search = new URL('https://itunes.apple.com/search');
   search.search = new URLSearchParams({ term: artist, entity: 'musicArtist', limit: '5', country: 'us' });
+  // Apple's search sometimes turns requests away when it's busy, so try twice.
   let results = [];
-  try {
-    const res = await fetch(search, { cf: { cacheTtl: 86400 } });
-    if (res.ok) ({ results = [] } = await res.json());
-  } catch {
-    // No answer from Apple: the quiz just leans on the other artists.
+  for (let attempt = 0; attempt < 2 && !results.length; attempt++) {
+    try {
+      const res = await fetch(search, { cf: { cacheTtl: 86400, cacheTtlByStatus: { '200-299': 86400, '400-599': 0 } } });
+      if (res.ok) ({ results = [] } = await res.json());
+    } catch {
+      // No answer from Apple: the quiz just leans on the other artists.
+    }
   }
   const hit = results.find((r) => clean(r.artistName) === clean(artist)) || results[0];
-  return json({ name: hit?.artistName || null, genre: hit?.primaryGenreName || null }, 200, { 'cache-control': 'public, max-age=86400' });
+  if (!hit) return json({ name: null, genre: null }, 200, { 'cache-control': 'no-store' });
+  return json({ name: hit.artistName, genre: hit.primaryGenreName || null }, 200, { 'cache-control': 'public, max-age=86400' });
 }
 
 // Lowercase, drop accents, "(Remastered)"-style extras and punctuation, for comparing names.
