@@ -1,3 +1,6 @@
+/* The accent is a real color property so it can fade slowly from one cover color to the next. */
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #fa243c; }
+:root { transition: --accent 2s ease; }
 :root {
   --bg: #141414;
   --surface: #1f1f21;
@@ -26,7 +29,7 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
-.accent-bar { height: 4px; background: var(--accent); transition: background-color .25s ease; }
+.accent-bar { height: 4px; background: var(--accent); }
 main {
   position: relative;
   flex: 1;
@@ -46,7 +49,7 @@ h1 {
   font-size: clamp(1.6rem, 5vw, 2.2rem);
   letter-spacing: -0.02em;
 }
-h1 span { color: var(--accent); transition: color .25s ease; }
+h1 span { color: var(--accent); }
 .brand { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 /* Apple Music / Spotify switch, top left. Each side keeps its own brand color. */
 .service { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--surface-2); }
@@ -117,6 +120,13 @@ h1 span { color: var(--accent); transition: color .25s ease; }
 .guy { cursor: pointer; }
 .guy-body { transform: scaleX(var(--face, 1)); transition: transform .2s ease; }
 .guy svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* Cassette for Apple Music, record player for Spotify. Reels and record spin (see mascot.js). */
+.guy .form-record { display: none; }
+:root[data-service="spotify"] .guy .form-cassette { display: none; }
+:root[data-service="spotify"] .guy .form-record { display: block; }
+.g-reel, .g-platter { transform-box: fill-box; transform-origin: center; }
+.g-arm { transform-box: view-box; transform-origin: 101px 17px; transition: transform .5s cubic-bezier(.4, 1.6, .5, 1); }
+.guy.is-revved .g-arm { transform: rotate(4deg); }
 .guy.walking .guy-body svg { animation: hop .18s ease-in-out infinite alternate; }
 @keyframes hop { to { transform: translateY(-5px) rotate(-3deg); } }
 .g-eye { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
@@ -430,6 +440,7 @@ footer strong { color: var(--text); }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+  :root { transition: none; }
 }
 
 /* ---- Know your style: album screenshots ---- */
@@ -477,7 +488,7 @@ footer strong { color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
   .flip, .guy, .bubble::after { transition: none; }
   .card.is-swapping .front .art { animation: none; }
-  .guy.walking .guy-body svg, .g-eye, .guy.is-angry .guy-body svg { animation: none; }
+  .guy.walking .guy-body svg, .g-eye, .guy.is-angry .guy-body svg, .guy.is-changing .guy-body svg { animation: none; }
 }
 
 #songs-area { display: flex; flex-direction: column; gap: 16px; }

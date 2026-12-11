@@ -1,4 +1,4 @@
-// Apple Music or Spotify. Picking Spotify (in Know your style) switches the whole site
+// Apple Music or Spotify. Picking Spotify (the switch at the top left) switches the whole site
 // to the Spotify design and changes the words and links that name the service.
 const KEY = 'freshfinds-service';
 const listeners = new Set();
@@ -12,14 +12,8 @@ const TEXT = {
 };
 export const serviceText = (key) => TEXT[getService()][key];
 
-// Cassette guy colors: the Spotify version is green with dark side panels.
-const GUY_SPOTIFY = { '#e9b92d': '#1ed760', '#c8961a': '#169c46', '#f2e7c3': '#2a2a2a', '#e8594f': '#1ed760', '#2bb5c4': '#b3b3b3' };
-
 export function initService() {
   const buttons = document.querySelectorAll('.service button');
-  // Remember the guy's original colors so we can switch back.
-  const parts = [...document.querySelectorAll('#guy [fill], #guy [stroke]')].flatMap((el) =>
-    ['fill', 'stroke'].filter((a) => el.hasAttribute(a)).map((a) => [el, a, el.getAttribute(a)]));
 
   function apply(service, save = true) {
     document.documentElement.dataset.service = service;
@@ -27,9 +21,8 @@ export function initService() {
       try { localStorage.setItem(KEY, service); } catch { /* private mode */ }
     }
     buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.service === service)));
-    for (const [el, attr, color] of parts) {
-      el.setAttribute(attr, service === 'spotify' ? GUY_SPOTIFY[color.toLowerCase()] || color : color);
-    }
+    // The guy is a cassette for Apple Music and a record player for Spotify (index.html has both).
+    document.getElementById('guy')?.setAttribute('aria-label', service === 'spotify' ? 'Poke the record player guy' : 'Poke the cassette guy');
     const ask = document.getElementById('taste-ask');
     if (ask) ask.textContent = serviceText('ask');
     listeners.forEach((fn) => fn(service));
@@ -43,10 +36,11 @@ export function initService() {
   function switchTo(service, from) {
     if (service === getService()) return;
     const guy = document.getElementById('guy');
-    guy.classList.remove('is-flipping');
-    void guy.offsetWidth; // restart his flip
-    guy.classList.add('is-flipping');
-    setTimeout(() => guy.classList.remove('is-flipping'), 950);
+    guy.classList.remove('is-changing');
+    void guy.offsetWidth; // restart his change animation
+    guy.classList.add('is-changing');
+    clearTimeout(guy.changeTimer);
+    guy.changeTimer = setTimeout(() => guy.classList.remove('is-changing'), 1050);
 
     if (reduceMotion.matches) return apply(service);
     if (!document.startViewTransition) {

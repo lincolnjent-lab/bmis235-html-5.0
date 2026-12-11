@@ -1,6 +1,8 @@
 // The cassette guide: slides along the track to sit under whichever dial option
 // the cursor (or keyboard focus) is on, and the speech-bubble tail follows him.
 // Poke him and he gets angry, angrier the more you keep at it.
+// His reels (or his record, in Spotify mode) turn slowly all the time and speed up
+// while the cursor is on him or on the dial buttons under him.
 
 export function initMascot({ guy, track, bubble, dial }) {
   const buttons = [...dial.querySelectorAll('button')];
@@ -37,6 +39,33 @@ export function initMascot({ guy, track, bubble, dial }) {
     clearTimeout(calmTimer);
     calmTimer = setTimeout(() => { anger = 0; guy.classList.remove('is-angry'); }, 1300);
   });
+
+  // Spinning: the speed eases toward its target so the reels wind up and wind down smoothly.
+  const spinners = [...guy.querySelectorAll('.g-reel, .g-platter')];
+  const SLOW = 40; // degrees per second
+  const FAST = 420;
+  let speed = SLOW;
+  let target = SLOW;
+  let angle = 0;
+  let last = performance.now();
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function spin(now) {
+    const dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    speed += (target - speed) * Math.min(dt * 3, 1);
+    angle = (angle + speed * dt) % 360;
+    if (!still.matches) spinners.forEach((el) => { el.style.transform = `rotate(${angle}deg)`; });
+    requestAnimationFrame(spin);
+  }
+  requestAnimationFrame(spin);
+  const rev = (on) => {
+    target = on ? FAST : SLOW;
+    guy.classList.toggle('is-revved', on);
+  };
+  for (const el of [guy, ...buttons]) {
+    el.addEventListener('mouseenter', () => rev(true));
+    el.addEventListener('mouseleave', () => rev(false));
+  }
 
   buttons.forEach((btn) => {
     btn.addEventListener('mouseenter', () => moveTo(btn));

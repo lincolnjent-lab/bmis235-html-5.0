@@ -2,15 +2,15 @@ import { setAccent } from './accent.js';
 import { POOL } from './songs.js';
 import { getService, serviceText, onServiceChange } from './service.js';
 
-// Song cards: click to flip toward the side you clicked. Each button on the back
-// only fires on the third press; a little bar fills up with each press.
+// Song cards: click to flip toward the side you clicked. "Open in …" works on one press;
+// the other two buttons only fire on the third press, and a little bar fills up with each press.
 //   Open in Apple    opens the song in Apple Music (or an Apple Music search if it isn't found);
 //                    in Spotify mode it's "Open in Spotify" and opens a Spotify search for the song
 //   Already heard it swaps in another song by the same (familiar) artist
 //   VERY familiar    rejects the song and swaps in one by a different artist
 
 const STORE = 'freshfinds-feedback-v2';
-const PRESSES = 3;
+const PRESSES = 3; // for Already heard it and VERY familiar
 const state = Object.assign({ heard: [], rejected: [] }, JSON.parse(localStorage.getItem(STORE) || '{}'));
 const save = () => localStorage.setItem(STORE, JSON.stringify(state));
 const keyOf = (s) => `${s.artist}|${s.title}`.toLowerCase();
@@ -22,7 +22,6 @@ const isFree = (s) => !shown.has(keyOf(s)) && !state.heard.includes(keyOf(s)) &&
 onServiceChange(() => {
   document.querySelectorAll('.back-btn[data-act="apple"]').forEach((btn) => {
     btn.querySelector('.back-label').textContent = serviceText('open');
-    btn.setAttribute('aria-label', `${serviceText('open')} (press 3 times)`);
   });
 });
 
@@ -148,6 +147,7 @@ function makeCard(first, pool, announce) {
     const segs = btn.querySelectorAll('.press-bar i');
     const fill = () => segs.forEach((seg, i) => seg.classList.toggle('on', i < count));
     btn.addEventListener('click', () => {
+      if (btn.dataset.act === 'apple') return acts.apple(btn); // opening a song is one press
       count += 1;
       fill();
       clearTimeout(idle);
@@ -165,6 +165,9 @@ function makeCard(first, pool, announce) {
 }
 
 function action(act, label) {
+  if (act === 'apple') {
+    return `<button class="back-btn" type="button" data-act="${act}"><span class="back-label">${label}</span></button>`;
+  }
   return `<button class="back-btn" type="button" data-act="${act}" aria-label="${label} (press 3 times)">
     <span class="back-label">${label}</span><span class="press-bar" aria-hidden="true"><i></i><i></i><i></i></span>
   </button>`;

@@ -71,13 +71,30 @@
 ::view-transition-group(vt-card-4) { animation-delay: .38s; }
 ::view-transition-group(vt-card-5) { animation-delay: .43s; }
 ::view-transition-group(vt-boom) { animation-delay: .3s; }
-/* The cassette guy does a flip while everything moves. */
-.guy.is-flipping .guy-body svg { animation: guy-flip .9s cubic-bezier(.5, 0, .3, 1); }
-@keyframes guy-flip { 0% { transform: none; } 40% { transform: translateY(-26px) rotateY(180deg) scale(1.1); } 100% { transform: rotateY(360deg); } }
+/* The guy changes form: the record player spins in and drops its needle,
+   the cassette tumbles back in with a bounce. */
+.guy.is-changing .form-record { animation: record-in 1s cubic-bezier(.3, .7, .3, 1) both; }
+.guy.is-changing .form-record .g-arm { animation: needle-drop 1s ease both; }
+.guy.is-changing .form-cassette { animation: cassette-in .9s cubic-bezier(.3, .7, .3, 1) both; }
+@keyframes record-in {
+  0% { transform: translateY(-34px) scale(.2) rotate(-540deg); opacity: 0; }
+  55% { transform: translateY(-10px) scale(1.12) rotate(20deg); opacity: 1; }
+  72% { transform: translateY(0) scale(1.06, .9) rotate(-6deg); }
+  86% { transform: scale(.97, 1.04) rotate(2deg); }
+  100% { transform: none; }
+}
+@keyframes needle-drop { 0%, 60% { transform: rotate(-38deg); } 82% { transform: rotate(6deg); } 100% { transform: none; } }
+@keyframes cassette-in {
+  0% { transform: translateY(-30px) rotateX(90deg) scale(.6); opacity: 0; }
+  50% { transform: translateY(-14px) rotateX(-20deg) scale(1.08); opacity: 1; }
+  72% { transform: translateY(0) scale(1.08, .88); }
+  88% { transform: scale(.97, 1.04); }
+  100% { transform: none; }
+}
 /* Fallback for browsers without View Transitions: a quick fade through. */
 .is-swapping-service main { animation: swap-fade .5s ease; }
 @keyframes swap-fade { 40% { opacity: 0; transform: scale(.98); } }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-  .guy.is-flipping .guy-body svg, .is-swapping-service main { animation: none; }
+  .guy.is-changing .form-record, .guy.is-changing .form-cassette, .guy.is-changing .g-arm, .is-swapping-service main { animation: none; }
 }
