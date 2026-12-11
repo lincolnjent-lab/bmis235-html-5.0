@@ -98,3 +98,4 @@
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   .guy.is-changing .form-record, .guy.is-changing .form-cassette, .guy.is-changing .g-arm, .is-swapping-service main { animation: none; }
 }
+:root[data-service="spotify"] .who-btn { border-radius: 999px; }

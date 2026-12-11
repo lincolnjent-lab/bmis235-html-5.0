@@ -6,6 +6,8 @@ import Anthropic from '@anthropic-ai/sdk';
 // (ANTHROPIC_API_KEY) and never reaches the browser.
 // GET /api/apple?title=&artist= finds a song's Apple Music link with Apple's free
 // public search (no key needed).
+// GET /api/genre?artist= gives an artist's main genre, from the same search, for
+// artists the "Who are you?" quiz doesn't already know.
 
 const MAX_IMAGES = 12;
 const MAX_IMAGE_CHARS = 2_000_000; // base64 characters, about 1.5 MB per image
@@ -45,6 +47,7 @@ export default {
       return readStyle(request, env);
     }
     if (url.pathname === '/api/apple') return findOnApple(url);
+    if (url.pathname === '/api/genre') return findGenre(url);
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found.' }, 404);
     return env.ASSETS.fetch(request);
   }
@@ -121,6 +124,22 @@ async function findOnApple(url) {
     || results.find((r) => near(r.trackName, title) && near(r.artistName, artist));
   const link = hit?.trackViewUrl?.replace('https://itunes.apple.com/', 'https://music.apple.com/') || null;
   return json({ url: link }, 200, { 'cache-control': 'public, max-age=86400' });
+}
+
+async function findGenre(url) {
+  const artist = (url.searchParams.get('artist') || '').slice(0, 200).trim();
+  if (!artist) return json({ error: 'Send artist.' }, 400);
+  const search = new URL('https://itunes.apple.com/search');
+  search.search = new URLSearchParams({ term: artist, entity: 'musicArtist', limit: '5', country: 'us' });
+  let results = [];
+  try {
+    const res = await fetch(search, { cf: { cacheTtl: 86400 } });
+    if (res.ok) ({ results = [] } = await res.json());
+  } catch {
+    // No answer from Apple: the quiz just leans on the other artists.
+  }
+  const hit = results.find((r) => clean(r.artistName) === clean(artist)) || results[0];
+  return json({ name: hit?.artistName || null, genre: hit?.primaryGenreName || null }, 200, { 'cache-control': 'public, max-age=86400' });
 }
 
 // Lowercase, drop accents, "(Remastered)"-style extras and punctuation, for comparing names.

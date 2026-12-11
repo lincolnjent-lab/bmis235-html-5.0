@@ -136,6 +136,28 @@
     </section>
 
     <section class="style-panel" id="style-panel" aria-labelledby="style-label" hidden>
+      <button class="who-btn" type="button" id="who-start">WHO ARE YOU?</button>
+      <div class="who" id="who" hidden>
+        <form id="who-form" autocomplete="off">
+          <h2 class="who-title" id="who-q">Three artists from different genres</h2>
+          <div class="who-inputs">
+            <input type="text" list="artist-list" aria-label="First artist" placeholder="Artist 1" maxlength="80">
+            <input type="text" list="artist-list" aria-label="Second artist" placeholder="Artist 2" maxlength="80">
+            <input type="text" list="artist-list" aria-label="Third artist" placeholder="Artist 3" maxlength="80">
+          </div>
+          <datalist id="artist-list"></datalist>
+          <p class="error" id="who-error" role="alert" hidden></p>
+          <button class="generate" type="submit">Next</button>
+        </form>
+        <div id="who-pick" hidden>
+          <h2 class="who-title">Click on the artist if you've listened to</h2>
+          <div class="who-progress"><div class="who-track"><i id="who-bar"></i></div><span id="who-count" aria-live="polite">0 / 10</span></div>
+          <ul class="who-grid" id="who-grid"></ul>
+          <button class="btn-outline" type="button" id="who-shuffle">None of these</button>
+        </div>
+        <button class="who-cancel" type="button" id="who-cancel">Cancel</button>
+      </div>
+      <div class="shot-area" id="shot-area">
       <h2 class="label" id="style-label">Your album screenshots</h2>
       <label class="dropzone" id="dropzone">
         <input type="file" id="shot-input" accept="image/*" multiple>
@@ -145,6 +167,7 @@
       <ul class="shots" id="shots"></ul>
       <button class="generate" type="button" id="analyze" disabled>Read my style</button>
       <p class="hint" id="style-msg" aria-live="polite"></p>
+      </div>
     </section>
 
     <div id="songs-area">

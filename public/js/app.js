@@ -5,6 +5,7 @@ import { initMascot } from './mascot.js';
 import { initCards } from './cards.js';
 import { initBoombox } from './boombox.js';
 import { initStyleMode } from './style-mode.js';
+import { initWho, describeWho } from './who.js';
 
 const $ = (id) => document.getElementById(id);
 const announce = (text) => { $('card-announce').textContent = text; };
@@ -134,6 +135,31 @@ initBoombox({
 });
 
 initStyleMode({ $ });
+
+// "Who are you?": three favorite artists plus 10 clicks on artists you know.
+initWho({
+  $,
+  say: (text) => { $('style-say').textContent = text; },
+  onDone(result) {
+    profile = result;
+    errorBox.hidden = true;
+    setMode('songs'); // back to the home page (Play it safe)
+    mascot.settle();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const names = [...result.favorites.map((f) => f.name), ...result.known.map((k) => k.name)];
+    $('artist-chips').replaceChildren(...names.slice(0, 6).map((name) => {
+      const li = document.createElement('li');
+      li.textContent = name;
+      return li;
+    }));
+    $('taste-summary').textContent = describeWho(result);
+    $('taste-stats').textContent = `From Who are you?: 3 favorites · ${result.known.length} artists you know · ${result.genres.length} genres`;
+    $('taste-label').textContent = 'Your taste, from Who are you?';
+    $('taste-empty').hidden = true;
+    $('taste-full').hidden = false;
+    announce(`Got it. ${describeWho(result)}`);
+  }
+});
 
 document.querySelectorAll('[data-soon]').forEach((btn) => {
   btn.addEventListener('click', () => alert('Coming soon: recommendations are the next step.'));
