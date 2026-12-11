@@ -476,10 +476,10 @@ footer strong { color: var(--text); }
 .who-progress { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .8rem; font-weight: 700; }
 .who-track { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
 .who-track i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width .35s ease; }
-.who-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.who-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
 .who-artist {
   width: 100%;
-  padding: 8px 8px 10px;
+  padding: 6px 6px 8px;
   border: 1px solid transparent;
   border-radius: 12px;
   background: var(--surface);
@@ -502,10 +502,11 @@ footer strong { color: var(--text); }
   font-weight: 800;
   font-size: clamp(1.1rem, 5vw, 1.8rem);
 }
-.who-artist .title { font-size: .8rem; overflow-wrap: anywhere; }
+.who-artist .title { font-size: .75rem; line-height: 1.2; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.who-artist .artist { font-size: .7rem; }
 .who-artist.is-new { animation: who-pop .45s cubic-bezier(.3, .7, .3, 1.3); }
 @keyframes who-pop { from { transform: scale(.6) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (min-width: 640px) { .who-grid { grid-template-columns: repeat(5, 1fr); gap: 12px; } }
+@media (min-width: 640px) { .who-grid { gap: 12px; } }
 #who-shuffle { align-self: flex-start; }
 .who-cancel { align-self: flex-start; padding: 4px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: .8rem; text-decoration: underline; }
 

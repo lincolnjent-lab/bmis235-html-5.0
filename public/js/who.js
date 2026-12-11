@@ -1,12 +1,12 @@
 // "Who are you?": a quick way in when there's no listening history to upload.
 // 1. Name three artists from different genres.
-// 2. Five artists show up. Click the ones you've listened to: each one clicked is
+// 2. Four artists show up. Click the ones you've listened to: each one clicked is
 //    replaced by a similar artist. After 10 clicks it builds your taste and goes home.
 import { GENRES, NEAR, ALL_ARTISTS, findArtist, genreFromApple } from './artists.js';
 import { setAccent } from './accent.js';
 
 const GOAL = 10;
-const SLOTS = 5;
+const SLOTS = 4;
 
 export function initWho({ $, say, onDone }) {
   const panel = $('who');
@@ -83,7 +83,7 @@ export function initWho({ $, say, onDone }) {
   function startPicking() {
     form.hidden = true;
     pickStep.hidden = false;
-    // Spread the five over your three genres and the genres closest to them.
+    // Spread the four over your three genres and the genres closest to them.
     let mine = [...new Set(favorites.map((f) => f.genre).filter(Boolean))];
     if (!mine.length) mine = ['Pop', 'Hip-Hop', 'Indie'];
     const order = [...mine, ...mine.flatMap((g) => NEAR[g]).filter((g) => !mine.includes(g))];
