@@ -138,6 +138,13 @@
     <section class="style-panel" id="style-panel" aria-labelledby="style-label" hidden>
       <button class="who-btn" type="button" id="who-start">WHO ARE YOU?</button>
       <div class="who" id="who" hidden>
+        <div class="who-nudge" id="who-nudge" role="alertdialog" aria-labelledby="who-nudge-text" hidden>
+          <p id="who-nudge-text">Wanna improve the quiz? Show us 3 different genres</p>
+          <div class="who-nudge-actions">
+            <button class="btn-solid" type="button" id="who-change">Change one</button>
+            <button class="btn-outline" type="button" id="who-keep">Keep going</button>
+          </div>
+        </div>
         <form id="who-form" autocomplete="off">
           <h2 class="who-title" id="who-q">Three artists from different genres</h2>
           <div class="who-inputs">
@@ -151,9 +158,12 @@
         </form>
         <div id="who-pick" hidden>
           <h2 class="who-title">Click on the artist if you've listened to</h2>
-          <div class="who-progress"><div class="who-track"><i id="who-bar"></i></div><span id="who-count" aria-live="polite">0 / 10</span></div>
+          <div class="who-progress"><div class="who-track"><i id="who-bar"></i></div><span id="who-count" aria-live="polite">0 / 15</span></div>
           <ul class="who-grid" id="who-grid"></ul>
-          <button class="btn-outline" type="button" id="who-shuffle">None of these</button>
+          <div class="who-actions">
+            <button class="btn-outline" type="button" id="who-shuffle">None of these</button>
+            <button class="btn-solid" type="button" id="who-done" hidden>Done</button>
+          </div>
         </div>
         <button class="who-cancel" type="button" id="who-cancel">Cancel</button>
       </div>

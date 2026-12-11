@@ -1,18 +1,35 @@
 import { setBaseAccent } from './accent.js';
 
 // The rarest find: a dusty boombox that takes 4 clicks to clean off.
-// Each click shakes it and blows away a layer of dust; the 4th reveals the song.
+// Each click shakes it and blows away a layer of dust; the 4th reveals the song
+// and, for real songs, plays its 30-second preview. Click again to pause or play.
 
 const CLICKS = 4;
 
 export function initBoombox({ boombox, song, $, announce }) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let clicks = 0;
+  let audio = null;
+  const playing = (on) => {
+    boombox.classList.toggle('is-playing', on);
+    if (!audio) return;
+    if (on) audio.play().catch(() => boombox.classList.remove('is-playing'));
+    else audio.pause();
+  };
+  function load(s) {
+    audio?.pause();
+    audio = s.preview ? new Audio(s.preview) : null;
+    if (audio) {
+      audio.volume = 0.7;
+      audio.addEventListener('ended', () => boombox.classList.remove('is-playing'));
+    }
+  }
+  load(song);
   boombox.setAttribute('aria-label', 'A dusty boombox. Click 4 times to blow off the dust and reveal your rarest find.');
 
   boombox.addEventListener('click', () => {
     if (clicks >= CLICKS) {
-      boombox.classList.toggle('is-playing'); // after the reveal, click to pause or play
+      playing(!boombox.classList.contains('is-playing')); // after the reveal, click to pause or play
       return;
     }
     clicks += 1;
@@ -32,10 +49,22 @@ export function initBoombox({ boombox, song, $, announce }) {
     setTimeout(() => {
       boombox.classList.remove('is-shaking', 'is-dusty');
       if (song.cover) paint(boombox, song.cover);
-      boombox.classList.add('is-playing');
+      playing(true);
       showCard(song, $, boombox, announce);
     }, reduceMotion ? 0 : 450);
   });
+
+  // A new rarest find (from the quiz). If the boombox is already open, show it right away.
+  return {
+    setSong(next) {
+      song = next;
+      load(next);
+      if (clicks < CLICKS) return;
+      boombox.classList.remove('is-playing');
+      if (song.cover) paint(boombox, song.cover);
+      showCard(song, $, boombox, announce);
+    }
+  };
 }
 
 // Deck takes the cover color, the casing a muted version, the tape window a light version.
@@ -73,6 +102,7 @@ function showCard(song, $, boombox, announce) {
   $('reveal-artist').textContent = song.artist;
   $('reveal-meta').textContent = song.meta;
   $('reveal-why').textContent = song.why;
+  $('reveal-art').style.backgroundImage = song.art ? `url("${song.art}")` : '';
   card.hidden = false;
   boombox.setAttribute('aria-label', `Boombox playing ${song.title} by ${song.artist}. Click to pause or play.`);
   announce(`Your rarest find: ${song.title} by ${song.artist}.`);

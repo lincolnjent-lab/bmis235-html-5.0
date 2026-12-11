@@ -6,6 +6,7 @@ import { initCards } from './cards.js';
 import { initBoombox } from './boombox.js';
 import { initStyleMode } from './style-mode.js';
 import { initWho, describeWho } from './who.js';
+import { buildRecs, coverColor } from './recs.js';
 
 const $ = (id) => document.getElementById(id);
 const announce = (text) => { $('card-announce').textContent = text; };
@@ -121,7 +122,7 @@ initCards(announce);
 
 // Placeholder until real recommendations exist. `cover` is the album cover's main color;
 // set it to null for a song with no cover and the boombox keeps its original colors.
-initBoombox({
+const boom = initBoombox({
   boombox: $('boombox'),
   $,
   announce,
@@ -136,31 +137,75 @@ initBoombox({
 
 initStyleMode({ $ });
 
-// "Who are you?": three favorite artists plus 10 clicks on artists you know.
+// "Who are you?": three favorite artists plus 15–25 clicks on artists you know.
+// Its answers fill the taste box, then real songs from Apple replace the sample cards.
+const QUIZ_KEY = 'freshfinds-quiz-v1';
+
 initWho({
   $,
   say: (text) => { $('style-say').textContent = text; },
-  onDone(result) {
-    profile = result;
-    errorBox.hidden = true;
+  async onDone(result) {
     setMode('songs'); // back to the home page (Play it safe)
     mascot.settle();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    const names = [...result.favorites.map((f) => f.name), ...result.known.map((k) => k.name)];
-    $('artist-chips').replaceChildren(...names.slice(0, 6).map((name) => {
-      const li = document.createElement('li');
-      li.textContent = name;
-      return li;
-    }));
-    $('taste-summary').textContent = describeWho(result);
-    $('taste-stats').textContent = `From Who are you?: 3 favorites · ${result.known.length} artists you know · ${result.genres.length} genres`;
-    $('taste-label').textContent = 'Your taste, from Who are you?';
-    $('taste-empty').hidden = true;
-    $('taste-full').hidden = false;
-    announce(`Got it. ${describeWho(result)}`);
+    showQuizTaste(result);
+    announce(`Got it. ${describeWho(result)} Finding songs for you…`);
+    const grids = document.querySelectorAll('.grid[data-group]');
+    grids.forEach((g) => g.classList.add('is-loading'));
+    try {
+      const recs = await buildRecs(result);
+      await paintCovers(recs);
+      showRecs(recs);
+      announce(`Here are your fresh finds. ${describeWho(result)}`);
+      try { localStorage.setItem(QUIZ_KEY, JSON.stringify({ result, recs })); } catch { /* full or private */ }
+    } catch {
+      $('taste-stats').textContent += " · Couldn't reach Apple's catalog, so these are sample songs";
+    } finally {
+      grids.forEach((g) => g.classList.remove('is-loading'));
+    }
   }
 });
 
+function showQuizTaste(result) {
+  profile = result;
+  errorBox.hidden = true;
+  const names = [...result.favorites.map((f) => f.name), ...result.known.map((k) => k.name)];
+  $('artist-chips').replaceChildren(...names.slice(0, 6).map((name) => {
+    const li = document.createElement('li');
+    li.textContent = name;
+    return li;
+  }));
+  $('taste-summary').textContent = describeWho(result);
+  $('taste-stats').textContent = `From Who are you?: 3 favorites · ${result.known.length} artists you know · ${result.genres.length} genres`;
+  $('taste-label').textContent = 'Your taste, from Who are you?';
+  $('taste-empty').hidden = true;
+  $('taste-full').hidden = false;
+}
+
+// Each song's color comes from its real cover.
+async function paintCovers(recs) {
+  const all = [...recs.main, ...recs.rare, ...(recs.rarest ? [recs.rarest] : [])];
+  await Promise.all(all.map(async (s) => { s.color = await coverColor(s); }));
+  if (recs.rarest) recs.rarest.cover = recs.rarest.color;
+}
+
+function showRecs(recs) {
+  initCards(announce, { main: recs.main, rare: recs.rare });
+  const genresOf = (list) => [...new Set(list.map((s) => s.genre))].slice(0, 3);
+  const label = (list, fallback) => (list.length ? `From ${genresOf(list).join(', ').replace(/, ([^,]*)$/, ' and $1')}` : fallback);
+  $('g-main').textContent = label(recs.main, 'From your main genres');
+  $('g-rare').textContent = label(recs.rare, 'From your rarer genres');
+  if (recs.rarest) boom.setSong(recs.rarest);
+}
+
+// Coming back later: show the last quiz's taste and songs.
+try {
+  const saved = JSON.parse(localStorage.getItem(QUIZ_KEY) || 'null');
+  if (saved?.result && saved?.recs) {
+    showQuizTaste(saved.result);
+    showRecs(saved.recs);
+  }
+} catch { /* nothing saved */ }
 document.querySelectorAll('[data-soon]').forEach((btn) => {
   btn.addEventListener('click', () => alert('Coming soon: recommendations are the next step.'));
 });

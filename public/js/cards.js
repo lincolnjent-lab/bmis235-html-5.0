@@ -25,9 +25,12 @@ onServiceChange(() => {
   });
 });
 
-export function initCards(announce) {
+// Fill the grids. `songs` is { main: [...], rare: [...] }: the sample songs until
+// the quiz finds real ones (see recs.js), which can call this again.
+export function initCards(announce, songs = POOL) {
+  shown.clear();
   document.querySelectorAll('.grid[data-group]').forEach((grid) => {
-    const pool = POOL[grid.dataset.group];
+    const pool = songs[grid.dataset.group] || [];
     const picks = [];
     // One song per artist to start, skipping anything already heard or rejected.
     for (const s of pool) {
@@ -48,6 +51,7 @@ function makeCard(first, pool, announce) {
         <button class="flip-back" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
         </button>
+        <p class="back-why"></p>
         <div class="back-actions">
           ${action('apple', serviceText('open'))}
           ${action('heard', 'Already heard it')}
@@ -66,6 +70,11 @@ function makeCard(first, pool, announce) {
     card.style.setProperty('--song', s.color);
     card.querySelector('.title').textContent = s.title;
     card.querySelector('.artist').textContent = s.artist;
+    // Real songs have a cover; the sample songs are just their color.
+    card.querySelector('.art').style.backgroundImage = s.art ? `url("${s.art}")` : '';
+    const why = card.querySelector('.back-why');
+    why.textContent = s.why || '';
+    why.hidden = !s.why;
     front.setAttribute('aria-label', `${s.title} by ${s.artist}. Flip for options.`);
     card.querySelector('.flip-back').setAttribute('aria-label', `Flip ${s.title} back over`);
   }
@@ -174,8 +183,9 @@ function action(act, label) {
 }
 
 // The song's Apple Music page, found through our server, or an Apple Music search for it.
-async function appleLink({ title, artist }) {
+async function appleLink({ title, artist, url }) {
   if (getService() === 'spotify') return `https://open.spotify.com/search/${encodeURIComponent(`${title} ${artist}`)}`;
+  if (url) return url; // real songs come with their Apple Music link
   try {
     const res = await fetch(`/api/apple?${new URLSearchParams({ title, artist })}`);
     if (res.ok) {
