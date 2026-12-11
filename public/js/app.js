@@ -101,7 +101,7 @@ dialButtons.forEach((btn) => {
 
 // ---- Song cards, the boombox and the style screenshots ----
 
-initCards([...document.querySelectorAll('.card')], announce);
+initCards(announce);
 
 // Placeholder until real recommendations exist. `cover` is the album cover's main color;
 // set it to null for a song with no cover and the boombox keeps its original colors.

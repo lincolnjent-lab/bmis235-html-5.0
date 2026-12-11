@@ -39,7 +39,9 @@
         </div>
         <div id="bubble-style" hidden>
           <h2 class="label">Know your style</h2>
-          <p>Show me some album covers you love.</p>
+          <p id="style-say" aria-live="polite">Show me some album covers you love.</p>
+          <ul class="chips" id="style-chips" hidden></ul>
+          <p class="stats" id="style-albums" hidden></p>
         </div>
         <input type="file" id="file-input" accept=".csv,text/csv" hidden>
       </div>
@@ -102,7 +104,7 @@
         <span class="drop-title">Add album screenshots</span>
       </label>
       <ul class="shots" id="shots"></ul>
-      <button class="generate" type="button" id="analyze" disabled>Find music from these</button>
+      <button class="generate" type="button" id="analyze" disabled>Read my style</button>
       <p class="hint" id="style-msg" aria-live="polite"></p>
     </section>
 
@@ -112,109 +114,11 @@
         <div class="groups">
         <section class="group" aria-labelledby="g-main">
           <h3 id="g-main">From your main genres</h3>
-          <ul class="grid">
-            <li class="card" style="--song:#2ec4b6" data-title="Neon Tide" data-artist="Halcyon Drive">
-              <div class="flip">
-                <button class="face front" type="button" aria-label="Neon Tide by Halcyon Drive. Flip for options."><span class="art"></span><span class="title">Neon Tide</span><span class="artist">Halcyon Drive</span><span class="badge" hidden></span></button>
-                <div class="face back" inert>
-                  <span class="back-art" aria-hidden="true"></span>
-                  <button class="flip-back" type="button" aria-label="Flip Neon Tide back over">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                  </button>
-                  <div class="back-actions">
-                    <button class="back-btn" type="button" data-act="copy">Copy song</button>
-                    <button class="back-btn" type="button" data-act="heard" aria-pressed="false">Already heard it</button>
-                    <button class="back-btn" type="button" data-act="familiar" aria-pressed="false">VERY familiar</button>
-                  </div>
-                </div>
-              </div>
-            </li>
-            <li class="card" style="--song:#ffb703" data-title="Paper Lanterns" data-artist="Mira Okoye">
-              <div class="flip">
-                <button class="face front" type="button" aria-label="Paper Lanterns by Mira Okoye. Flip for options."><span class="art"></span><span class="title">Paper Lanterns</span><span class="artist">Mira Okoye</span><span class="badge" hidden></span></button>
-                <div class="face back" inert>
-                  <span class="back-art" aria-hidden="true"></span>
-                  <button class="flip-back" type="button" aria-label="Flip Paper Lanterns back over">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                  </button>
-                  <div class="back-actions">
-                    <button class="back-btn" type="button" data-act="copy">Copy song</button>
-                    <button class="back-btn" type="button" data-act="heard" aria-pressed="false">Already heard it</button>
-                    <button class="back-btn" type="button" data-act="familiar" aria-pressed="false">VERY familiar</button>
-                  </div>
-                </div>
-              </div>
-            </li>
-            <li class="card" style="--song:#06d6a0" data-title="Low Orbit" data-artist="Fennel">
-              <div class="flip">
-                <button class="face front" type="button" aria-label="Low Orbit by Fennel. Flip for options."><span class="art"></span><span class="title">Low Orbit</span><span class="artist">Fennel</span><span class="badge" hidden></span></button>
-                <div class="face back" inert>
-                  <span class="back-art" aria-hidden="true"></span>
-                  <button class="flip-back" type="button" aria-label="Flip Low Orbit back over">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                  </button>
-                  <div class="back-actions">
-                    <button class="back-btn" type="button" data-act="copy">Copy song</button>
-                    <button class="back-btn" type="button" data-act="heard" aria-pressed="false">Already heard it</button>
-                    <button class="back-btn" type="button" data-act="familiar" aria-pressed="false">VERY familiar</button>
-                  </div>
-                </div>
-              </div>
-            </li>
-          </ul>
+          <ul class="grid" data-group="main"></ul>
         </section>
         <section class="group" aria-labelledby="g-rare">
           <h3 id="g-rare">From your rarer genres</h3>
-          <ul class="grid">
-            <li class="card" style="--song:#8d6bff" data-title="Slow Static" data-artist="The Overgrowth">
-              <div class="flip">
-                <button class="face front" type="button" aria-label="Slow Static by The Overgrowth. Flip for options."><span class="art"></span><span class="title">Slow Static</span><span class="artist">The Overgrowth</span><span class="badge" hidden></span></button>
-                <div class="face back" inert>
-                  <span class="back-art" aria-hidden="true"></span>
-                  <button class="flip-back" type="button" aria-label="Flip Slow Static back over">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                  </button>
-                  <div class="back-actions">
-                    <button class="back-btn" type="button" data-act="copy">Copy song</button>
-                    <button class="back-btn" type="button" data-act="heard" aria-pressed="false">Already heard it</button>
-                    <button class="back-btn" type="button" data-act="familiar" aria-pressed="false">VERY familiar</button>
-                  </div>
-                </div>
-              </div>
-            </li>
-            <li class="card" style="--song:#ff7a59" data-title="Cold Honey" data-artist="Juno Vale">
-              <div class="flip">
-                <button class="face front" type="button" aria-label="Cold Honey by Juno Vale. Flip for options."><span class="art"></span><span class="title">Cold Honey</span><span class="artist">Juno Vale</span><span class="badge" hidden></span></button>
-                <div class="face back" inert>
-                  <span class="back-art" aria-hidden="true"></span>
-                  <button class="flip-back" type="button" aria-label="Flip Cold Honey back over">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                  </button>
-                  <div class="back-actions">
-                    <button class="back-btn" type="button" data-act="copy">Copy song</button>
-                    <button class="back-btn" type="button" data-act="heard" aria-pressed="false">Already heard it</button>
-                    <button class="back-btn" type="button" data-act="familiar" aria-pressed="false">VERY familiar</button>
-                  </div>
-                </div>
-              </div>
-            </li>
-            <li class="card" style="--song:#3a86ff" data-title="Glass Highway" data-artist="Static Bloom">
-              <div class="flip">
-                <button class="face front" type="button" aria-label="Glass Highway by Static Bloom. Flip for options."><span class="art"></span><span class="title">Glass Highway</span><span class="artist">Static Bloom</span><span class="badge" hidden></span></button>
-                <div class="face back" inert>
-                  <span class="back-art" aria-hidden="true"></span>
-                  <button class="flip-back" type="button" aria-label="Flip Glass Highway back over">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                  </button>
-                  <div class="back-actions">
-                    <button class="back-btn" type="button" data-act="copy">Copy song</button>
-                    <button class="back-btn" type="button" data-act="heard" aria-pressed="false">Already heard it</button>
-                    <button class="back-btn" type="button" data-act="familiar" aria-pressed="false">VERY familiar</button>
-                  </div>
-                </div>
-              </div>
-            </li>
-          </ul>
+          <ul class="grid" data-group="rare"></ul>
         </section>
         <section class="group rarest" aria-labelledby="g-rarest">
           <h3 id="g-rarest">Your rarest find</h3>

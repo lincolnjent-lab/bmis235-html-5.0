@@ -337,18 +337,6 @@ h1 span { color: var(--accent); transition: color .25s ease; }
   box-shadow: 0 10px 24px -14px var(--song);
 }
 .front:focus-visible { outline: none; }
-.badge {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  padding: 3px 7px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, .72);
-  color: #fff;
-  font-size: .65rem;
-  font-weight: 700;
-}
-.badge[hidden] { display: none; }
 .back {
   position: absolute;
   inset: 0;
@@ -362,8 +350,6 @@ h1 span { color: var(--accent); transition: color .25s ease; }
   padding: 8px;
   cursor: pointer;
 }
-.back-art { position: absolute; top: 8px; left: 8px; width: min(46%, 92px); pointer-events: none; }
-.back-art svg { display: block; width: 100%; height: auto; }
 .back-actions { position: relative; display: flex; flex-direction: column; gap: 5px; }
 .back-btn {
   min-height: 32px;
@@ -377,7 +363,14 @@ h1 span { color: var(--accent); transition: color .25s ease; }
   line-height: 1.1;
 }
 .back-btn:hover { background: rgba(40, 40, 44, .92); }
-.back-btn[aria-pressed="true"] { background: var(--song); border-color: var(--song); color: #000; }
+.back-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.press-bar { display: flex; gap: 3px; }
+.press-bar i { width: 12px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .22); transition: background-color .15s ease; }
+.press-bar i.on { background: var(--song); }
+.back-btn.is-go { background: var(--song); border-color: var(--song); color: #000; }
+.back-btn.is-go .press-bar i { background: #000; }
+.card.is-swapping .front .art { animation: swap-in .45s ease; }
+@keyframes swap-in { from { opacity: 0; transform: scale(.9); } }
 .flip-back {
   position: absolute;
   top: 4px;
@@ -475,6 +468,7 @@ footer strong { color: var(--text); }
 
 @media (prefers-reduced-motion: reduce) {
   .flip, .guy, .bubble::after { transition: none; }
+  .card.is-swapping .front .art { animation: none; }
   .guy.walking .guy-body svg, .g-eye, .guy.is-angry .guy-body svg { animation: none; }
 }
 
