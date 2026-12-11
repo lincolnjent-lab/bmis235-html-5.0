@@ -4,6 +4,8 @@ import Anthropic from '@anthropic-ai/sdk';
 // POST /api/style takes album-cover screenshots and asks Claude what they say about
 // someone's music taste. The Claude API key lives in a Cloudflare secret
 // (ANTHROPIC_API_KEY) and never reaches the browser.
+// GET /api/apple?title=&artist= finds a song's Apple Music link with Apple's free
+// public search (no key needed).
 
 const MAX_IMAGES = 12;
 const MAX_IMAGE_CHARS = 2_000_000; // base64 characters, about 1.5 MB per image
@@ -42,6 +44,7 @@ export default {
       if (request.method !== 'POST') return json({ error: 'Use POST.' }, 405);
       return readStyle(request, env);
     }
+    if (url.pathname === '/api/apple') return findOnApple(url);
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found.' }, 404);
     return env.ASSETS.fetch(request);
   }
@@ -96,6 +99,36 @@ async function readStyle(request, env) {
   }
 }
 
-function json(body, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+// Look the song up in Apple's public iTunes Search API and return its Apple Music link,
+// or { url: null } if there's no confident match.
+async function findOnApple(url) {
+  const title = (url.searchParams.get('title') || '').slice(0, 200);
+  const artist = (url.searchParams.get('artist') || '').slice(0, 200);
+  if (!title || !artist) return json({ error: 'Send title and artist.' }, 400);
+
+  const search = new URL('https://itunes.apple.com/search');
+  search.search = new URLSearchParams({ term: `${title} ${artist}`, entity: 'song', limit: '10', country: 'us' });
+  let results = [];
+  try {
+    const res = await fetch(search, { cf: { cacheTtl: 86400 } });
+    if (res.ok) ({ results = [] } = await res.json());
+  } catch {
+    // Apple's search is down or slow: the page falls back to an Apple Music search link.
+  }
+  const same = (a, b) => clean(a) === clean(b);
+  const near = (a, b) => clean(a).includes(clean(b)) || clean(b).includes(clean(a));
+  const hit = results.find((r) => same(r.trackName, title) && same(r.artistName, artist))
+    || results.find((r) => near(r.trackName, title) && near(r.artistName, artist));
+  const link = hit?.trackViewUrl?.replace('https://itunes.apple.com/', 'https://music.apple.com/') || null;
+  return json({ url: link }, 200, { 'cache-control': 'public, max-age=86400' });
+}
+
+// Lowercase, drop accents, "(Remastered)"-style extras and punctuation, for comparing names.
+function clean(s = '') {
+  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s*[([].*?[)\]]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function json(body, status = 200, headers = {}) {
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
 }

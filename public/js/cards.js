@@ -3,7 +3,7 @@ import { POOL } from './songs.js';
 
 // Song cards: click to flip toward the side you clicked. Each button on the back
 // only fires on the third press; a little bar fills up with each press.
-//   Copy song        copies "Title - Artist" to the clipboard
+//   Open in Apple    opens the song in Apple Music (or an Apple Music search if it isn't found)
 //   Already heard it swaps in another song by the same (familiar) artist
 //   VERY familiar    rejects the song and swaps in one by a different artist
 
@@ -40,7 +40,7 @@ function makeCard(first, pool, announce) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
         </button>
         <div class="back-actions">
-          ${action('copy', 'Copy song')}
+          ${action('apple', 'Open in Apple')}
           ${action('heard', 'Already heard it')}
           ${action('familiar', 'VERY familiar')}
         </div>
@@ -103,11 +103,15 @@ function makeCard(first, pool, announce) {
   }
 
   const acts = {
-    async copy(btn) {
-      const text = `${song.title} - ${song.artist}`;
-      const ok = await copyText(text);
-      flash(btn, ok ? 'Copied!' : 'Copy failed');
-      if (ok) announce(`Copied ${text}`);
+    async apple(btn) {
+      // Open the tab right away, while the browser still counts this as your click
+      // (otherwise it can be blocked as a pop-up), then point it at the song.
+      const tab = window.open('', '_blank');
+      flash(btn, 'Opening…');
+      const target = await appleLink(song);
+      if (tab) tab.location.href = target;
+      else window.location.href = target;
+      announce(`Opening ${song.title} in Apple Music.`);
     },
     heard(btn) {
       state.heard.push(keyOf(song));
@@ -156,21 +160,18 @@ function action(act, label) {
   </button>`;
 }
 
-async function copyText(text) {
+// The song's Apple Music page, found through our server, or an Apple Music search for it.
+async function appleLink({ title, artist }) {
   try {
-    await navigator.clipboard.writeText(text);
-    return true;
+    const res = await fetch(`/api/apple?${new URLSearchParams({ title, artist })}`);
+    if (res.ok) {
+      const { url } = await res.json();
+      if (url) return url;
+    }
   } catch {
-    // Older browsers, or a page not served over HTTPS: fall back to a hidden text box.
-    const box = document.createElement('textarea');
-    box.value = text;
-    box.style.cssText = 'position:fixed;opacity:0';
-    document.body.append(box);
-    box.select();
-    const ok = document.execCommand('copy');
-    box.remove();
-    return ok;
+    // no server (local preview) or offline: use the search link below
   }
+  return `https://music.apple.com/us/search?term=${encodeURIComponent(`${title} ${artist}`)}`;
 }
 
 function flash(btn, text) {
