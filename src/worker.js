@@ -135,7 +135,7 @@ async function findGenre(url) {
   let results = [];
   for (let attempt = 0; attempt < 2 && !results.length; attempt++) {
     try {
-      const res = await fetch(search, { cf: { cacheTtl: 86400, cacheTtlByStatus: { '200-299': 86400, '400-599': 0 } } });
+      const res = await fetch(search, { cf: { cacheTtlByStatus: { '200-299': 86400, '400-599': 0 } } });
       if (res.ok) ({ results = [] } = await res.json());
     } catch {
       // No answer from Apple: the quiz just leans on the other artists.
