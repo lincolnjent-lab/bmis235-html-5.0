@@ -3,9 +3,6 @@
 :root[data-service="spotify"] { --red: #1ed760; --bg: #121212; --surface: #181818; --surface-2: #282828; --line: #333; --muted: #b3b3b3; --text-2: #dcdcdc; }
 :root[data-service="spotify"] body, :root[data-service="spotify"] button { font-family: Figtree, Inter, sans-serif; }
 :root[data-service="spotify"] h1 { font-family: Figtree, sans-serif; font-weight: 900; letter-spacing: -.03em; }
-.service { display: inline-flex; align-self: flex-start; padding: 4px; gap: 4px; border-radius: 999px; background: var(--surface-2); }
-.service button { border: 0; border-radius: 999px; padding: 8px 16px; background: transparent; color: var(--text); font-weight: 700; font-size: .85rem; }
-.service button[aria-pressed="true"] { background: var(--accent); color: #000; }
 /* Round green play button on song art */
 :root[data-service="spotify"] .front .art { position: relative; }
 :root[data-service="spotify"] .front .art::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px; border-radius: 50%;
@@ -54,3 +51,33 @@
   :root[data-service="spotify"] .dial button[aria-pressed="true"]::before { background: #1ed760; }
 }
 
+
+/* ---- The switch: animated reformat between Apple Music and Spotify ----
+   service.js wraps the switch in a View Transition. The new design floods out of the
+   switch in a circle while each section (and each song card) glides to its new place. */
+@keyframes flood { from { clip-path: circle(0 at var(--flood-x, 0) var(--flood-y, 0)); } to { clip-path: circle(150vmax at var(--flood-x, 0) var(--flood-y, 0)); } }
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: flood .9s cubic-bezier(.7, 0, .2, 1) both; }
+::view-transition-group(*) { animation-duration: .8s; animation-timing-function: cubic-bezier(.7, 0, .2, 1); }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: .45s; }
+/* Sections leave one after another, like a tape changing tracks. */
+::view-transition-group(vt-host) { animation-delay: .05s; }
+::view-transition-group(vt-dial) { animation-delay: .1s; }
+::view-transition-group(vt-songs), ::view-transition-group(vt-style) { animation-delay: .15s; }
+::view-transition-group(vt-card-0) { animation-delay: .18s; }
+::view-transition-group(vt-card-1) { animation-delay: .23s; }
+::view-transition-group(vt-card-2) { animation-delay: .28s; }
+::view-transition-group(vt-card-3) { animation-delay: .33s; }
+::view-transition-group(vt-card-4) { animation-delay: .38s; }
+::view-transition-group(vt-card-5) { animation-delay: .43s; }
+::view-transition-group(vt-boom) { animation-delay: .3s; }
+/* The cassette guy does a flip while everything moves. */
+.guy.is-flipping .guy-body svg { animation: guy-flip .9s cubic-bezier(.5, 0, .3, 1); }
+@keyframes guy-flip { 0% { transform: none; } 40% { transform: translateY(-26px) rotateY(180deg) scale(1.1); } 100% { transform: rotateY(360deg); } }
+/* Fallback for browsers without View Transitions: a quick fade through. */
+.is-swapping-service main { animation: swap-fade .5s ease; }
+@keyframes swap-fade { 40% { opacity: 0; transform: scale(.98); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .guy.is-flipping .guy-body svg, .is-swapping-service main { animation: none; }
+}

@@ -1,5 +1,5 @@
 import { readHistory, buildProfile, describe } from './parse.js';
-import { initService, serviceText } from './service.js';
+import { initService, serviceText, onServiceChange } from './service.js';
 import { setAccent } from './accent.js';
 import { initMascot } from './mascot.js';
 import { initCards } from './cards.js';
@@ -88,6 +88,8 @@ initService();
 const dial = $('dial');
 const dialButtons = [...dial.querySelectorAll('button')];
 const mascot = initMascot({ guy: $('guy'), track: $('track'), bubble: $('bubble'), dial });
+// The layout changes with the service, so put the guy back under the pressed button.
+onServiceChange(() => mascot.moveTo(dialButtons.find((b) => b.getAttribute('aria-pressed') === 'true') || dialButtons[0], false));
 
 function setMode(mode) {
   const style = mode === 'style';

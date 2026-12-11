@@ -17,7 +17,13 @@
 
   <main>
     <header>
-      <h1>Fresh <span>finds</span></h1>
+      <div class="brand">
+        <div class="service" role="group" aria-label="Music service">
+          <button type="button" data-service="apple" aria-pressed="true">Apple Music</button>
+          <button type="button" data-service="spotify" aria-pressed="false">Spotify</button>
+        </div>
+        <h1>Fresh <span>finds</span></h1>
+      </div>
       <button class="btn-outline" type="button" data-pick-file>New upload</button>
     </header>
 
@@ -99,10 +105,6 @@
     </section>
 
     <section class="style-panel" id="style-panel" aria-labelledby="style-label" hidden>
-      <div class="service" role="group" aria-label="Music service">
-        <button type="button" data-service="apple" aria-pressed="true">Apple Music</button>
-        <button type="button" data-service="spotify" aria-pressed="false">Spotify</button>
-      </div>
       <h2 class="label" id="style-label">Your album screenshots</h2>
       <label class="dropzone" id="dropzone">
         <input type="file" id="shot-input" accept="image/*" multiple>
