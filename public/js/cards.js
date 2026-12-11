@@ -1,9 +1,11 @@
 import { setAccent } from './accent.js';
 import { POOL } from './songs.js';
+import { getService, serviceText, onServiceChange } from './service.js';
 
 // Song cards: click to flip toward the side you clicked. Each button on the back
 // only fires on the third press; a little bar fills up with each press.
-//   Open in Apple    opens the song in Apple Music (or an Apple Music search if it isn't found)
+//   Open in Apple    opens the song in Apple Music (or an Apple Music search if it isn't found);
+//                    in Spotify mode it's "Open in Spotify" and opens a Spotify search for the song
 //   Already heard it swaps in another song by the same (familiar) artist
 //   VERY familiar    rejects the song and swaps in one by a different artist
 
@@ -15,6 +17,14 @@ const keyOf = (s) => `${s.artist}|${s.title}`.toLowerCase();
 
 const shown = new Set(); // songs on screen right now
 const isFree = (s) => !shown.has(keyOf(s)) && !state.heard.includes(keyOf(s)) && !state.rejected.includes(s.artist);
+
+// Rename the "Open in …" buttons when the service changes.
+onServiceChange(() => {
+  document.querySelectorAll('.back-btn[data-act="apple"]').forEach((btn) => {
+    btn.querySelector('.back-label').textContent = serviceText('open');
+    btn.setAttribute('aria-label', `${serviceText('open')} (press 3 times)`);
+  });
+});
 
 export function initCards(announce) {
   document.querySelectorAll('.grid[data-group]').forEach((grid) => {
@@ -40,7 +50,7 @@ function makeCard(first, pool, announce) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
         </button>
         <div class="back-actions">
-          ${action('apple', 'Open in Apple')}
+          ${action('apple', serviceText('open'))}
           ${action('heard', 'Already heard it')}
           ${action('familiar', 'VERY familiar')}
         </div>
@@ -111,7 +121,7 @@ function makeCard(first, pool, announce) {
       const target = await appleLink(song);
       if (tab) tab.location.href = target;
       else window.location.href = target;
-      announce(`Opening ${song.title} in Apple Music.`);
+      announce(`Opening ${song.title} in ${getService() === 'spotify' ? 'Spotify' : 'Apple Music'}.`);
     },
     heard(btn) {
       state.heard.push(keyOf(song));
@@ -162,6 +172,7 @@ function action(act, label) {
 
 // The song's Apple Music page, found through our server, or an Apple Music search for it.
 async function appleLink({ title, artist }) {
+  if (getService() === 'spotify') return `https://open.spotify.com/search/${encodeURIComponent(`${title} ${artist}`)}`;
   try {
     const res = await fetch(`/api/apple?${new URLSearchParams({ title, artist })}`);
     if (res.ok) {

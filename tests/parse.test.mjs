@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseCSV, readPlays, buildProfile, describe, splitTrack, songKey } from '../public/js/parse.js';
+import { parseCSV, readPlays, readSpotify, readHistory, buildProfile, describe, splitTrack, songKey } from '../public/js/parse.js';
 
 test('parseCSV handles quotes, escaped quotes, commas and CRLF', () => {
   const rows = parseCSV('a,b\r\n"x, y","say ""hi"""\r\n');
@@ -54,4 +54,23 @@ test('sample file produces a sensible profile', () => {
   assert.ok(profile.skipped > 0);
   assert.equal(profile.usualTime, 'late at night');
   assert.match(describe(profile), /^Mostly Dream Pop/);
+});
+
+test('reads Spotify account-data and extended history, skipping podcasts', () => {
+  const basic = JSON.stringify([
+    { endTime: '2026-01-01 23:10', artistName: 'Alpha', trackName: 'One', msPlayed: 200000 },
+    { endTime: '2026-01-02 23:40', artistName: 'Alpha', trackName: 'One', msPlayed: 4000 }
+  ]);
+  const p1 = buildProfile(readHistory(basic));
+  assert.equal(p1.totalPlays, 1);
+  assert.equal(p1.skipped, 1);
+  assert.equal(p1.usualTime, 'late at night');
+
+  const extended = JSON.stringify([
+    { ts: '2026-01-03T15:00:00Z', master_metadata_track_name: 'Two', master_metadata_album_artist_name: 'Beta', master_metadata_album_album_name: 'B', ms_played: 90000 },
+    { ts: '2026-01-03T16:00:00Z', master_metadata_track_name: null, episode_name: 'A podcast', ms_played: 900000 }
+  ]);
+  const plays = readHistory(extended);
+  assert.deepEqual(plays.map((p) => [p.artist, p.song, p.album]), [['Beta', 'Two', 'B']]);
+  assert.throws(() => readSpotify('{"not":"a list"}'), /Spotify history/);
 });

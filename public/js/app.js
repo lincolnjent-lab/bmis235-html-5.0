@@ -1,4 +1,5 @@
-import { readPlays, buildProfile, describe } from './parse.js';
+import { readHistory, buildProfile, describe } from './parse.js';
+import { initService, serviceText } from './service.js';
 import { setAccent } from './accent.js';
 import { initMascot } from './mascot.js';
 import { initCards } from './cards.js';
@@ -18,15 +19,25 @@ document.querySelectorAll('[data-pick-file]').forEach((btn) => {
   btn.addEventListener('click', () => fileInput.click());
 });
 
+// Spotify splits its history into several files (StreamingHistory_music_0.json, _1.json…),
+// so more than one file can be picked at once; their plays are combined.
 fileInput.addEventListener('change', async () => {
-  const file = fileInput.files[0];
+  const files = [...fileInput.files];
   fileInput.value = ''; // let the same file be picked again
-  if (file) loadText(await file.text(), file.name);
+  if (!files.length) return;
+  try {
+    const texts = await Promise.all(files.map((f) => f.text()));
+    const plays = texts.flatMap((t) => readHistory(t));
+    profile = buildProfile(plays);
+    showProfile(profile, files.length === 1 ? files[0].name : `${files.length} files`);
+  } catch (err) {
+    showError(err.message);
+  }
 });
 
 $('try-sample').addEventListener('click', async () => {
   try {
-    const res = await fetch('sample/apple-music-play-activity-sample.csv');
+    const res = await fetch(serviceText('sample'));
     if (!res.ok) throw new Error('Could not load the sample file.');
     loadText(await res.text(), 'sample data');
   } catch (err) {
@@ -36,7 +47,7 @@ $('try-sample').addEventListener('click', async () => {
 
 function loadText(text, source) {
   try {
-    profile = buildProfile(readPlays(text));
+    profile = buildProfile(readHistory(text));
     showProfile(profile, source);
   } catch (err) {
     showError(err.message);
@@ -71,6 +82,8 @@ function showProfile(p, source) {
 }
 
 // ---- Discovery dial and page modes ----
+
+initService();
 
 const dial = $('dial');
 const dialButtons = [...dial.querySelectorAll('button')];

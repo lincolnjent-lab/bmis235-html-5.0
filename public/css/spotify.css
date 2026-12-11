@@ -1,0 +1,56 @@
+/* Spotify design ("Library"): turned on by the Apple Music / Spotify switch in Know your style.
+   Everything here only applies while <html data-service="spotify">. */
+:root[data-service="spotify"] { --red: #1ed760; --bg: #121212; --surface: #181818; --surface-2: #282828; --line: #333; --muted: #b3b3b3; --text-2: #dcdcdc; }
+:root[data-service="spotify"] body, :root[data-service="spotify"] button { font-family: Figtree, Inter, sans-serif; }
+:root[data-service="spotify"] h1 { font-family: Figtree, sans-serif; font-weight: 900; letter-spacing: -.03em; }
+.service { display: inline-flex; align-self: flex-start; padding: 4px; gap: 4px; border-radius: 999px; background: var(--surface-2); }
+.service button { border: 0; border-radius: 999px; padding: 8px 16px; background: transparent; color: var(--text); font-weight: 700; font-size: .85rem; }
+.service button[aria-pressed="true"] { background: var(--accent); color: #000; }
+/* Round green play button on song art */
+:root[data-service="spotify"] .front .art { position: relative; }
+:root[data-service="spotify"] .front .art::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px; border-radius: 50%;
+  background: #1ed760 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E") center/16px no-repeat;
+  box-shadow: 0 8px 16px rgba(0,0,0,.4); opacity: 0; transform: translateY(6px); transition: .2s ease; }
+:root[data-service="spotify"] .front:hover .art::after, :root[data-service="spotify"] .front:focus-visible .art::after { opacity: 1; transform: none; }
+
+:root[data-service="spotify"] { --bg: #000; }
+:root[data-service="spotify"] main { max-width: 1240px; }
+:root[data-service="spotify"] .bubble, :root[data-service="spotify"] .dial, :root[data-service="spotify"] .style-panel, :root[data-service="spotify"] #songs-area { background: #121212; border-radius: 8px; }
+:root[data-service="spotify"] .bubble::after { background: #121212; }
+:root[data-service="spotify"] .style-panel { padding: 16px; }
+:root[data-service="spotify"] #songs-area { padding: 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 45%, #121212) 0, #121212 220px); }
+:root[data-service="spotify"] #songs-label { font-size: 1.8rem; font-weight: 900; letter-spacing: -.02em; text-transform: none; color: #fff; }
+:root[data-service="spotify"] .front { background: transparent; border: 0; padding: 8px; border-radius: 6px; }
+:root[data-service="spotify"] .front:hover { background: #1f1f1f; box-shadow: none; }
+:root[data-service="spotify"] .front .art { aspect-ratio: 1; border-radius: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+:root[data-service="spotify"] .artist { color: #b3b3b3; }
+:root[data-service="spotify"] .btn-solid, :root[data-service="spotify"] .btn-outline, :root[data-service="spotify"] .generate, :root[data-service="spotify"] .back-btn, :root[data-service="spotify"] .dial button { border-radius: 999px; }
+:root[data-service="spotify"] .btn-solid { background: #fff; }
+:root[data-service="spotify"] .generate { background: transparent; color: #fff; border: 1px solid #727272; }
+:root[data-service="spotify"] .dial { padding: 6px; }
+@media (min-width: 1000px) {
+  /* Left: "Your Library" sidebar with the guide and the dial. Right: the music. */
+  :root[data-service="spotify"] main { display: grid; grid-template-columns: 320px 1fr; grid-template-rows: auto auto 1fr; column-gap: 8px; row-gap: 8px; align-items: start; }
+  :root[data-service="spotify"] main > header { grid-column: 1 / -1; }
+  :root[data-service="spotify"] .host { grid-column: 1; grid-row: 2; background: #121212; border-radius: 8px; padding: 12px; }
+  :root[data-service="spotify"] .host .bubble { background: #1f1f1f; }
+  :root[data-service="spotify"] .host .bubble::after { background: #1f1f1f; }
+  :root[data-service="spotify"] .dial-wrap { grid-column: 1; grid-row: 3; }
+  :root[data-service="spotify"] .dial { grid-template-columns: 1fr; }
+  :root[data-service="spotify"] .dial button { text-align: left; padding-left: 16px; }
+  :root[data-service="spotify"] #songs-area, :root[data-service="spotify"] .style-panel { grid-column: 2; grid-row: 2 / span 2; }
+}
+@media (max-width: 999px) {
+  /* Phone: the dial becomes a bottom tab bar, like the Spotify app. */
+  :root[data-service="spotify"] main { padding-bottom: 96px; }
+  :root[data-service="spotify"] .dial-wrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: linear-gradient(transparent, #000 35%); padding: 18px 8px 10px; }
+  :root[data-service="spotify"] .dial { background: transparent; }
+  :root[data-service="spotify"] .dial button { background: transparent !important; color: #b3b3b3; font-size: .72rem; padding-top: 28px; position: relative; }
+  :root[data-service="spotify"] .dial button::before { content: ""; position: absolute; top: 4px; left: 50%; width: 22px; height: 22px; transform: translateX(-50%); background: currentColor; -webkit-mask: var(--icon) center/contain no-repeat; mask: var(--icon) center/contain no-repeat; }
+  :root[data-service="spotify"] .dial button:nth-child(1) { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z'/%3E%3C/svg%3E"); }
+  :root[data-service="spotify"] .dial button:nth-child(2) { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z'/%3E%3C/svg%3E"); }
+  :root[data-service="spotify"] .dial button:nth-child(3) { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 2 4 14h6l-1 8 9-12h-6z'/%3E%3C/svg%3E"); }
+  :root[data-service="spotify"] .dial button[aria-pressed="true"] { color: #fff; }
+  :root[data-service="spotify"] .dial button[aria-pressed="true"]::before { background: #1ed760; }
+}
+

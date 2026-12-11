@@ -177,3 +177,43 @@ export function describe(profile) {
   if (profile.usualTime) return `You listen most ${profile.usualTime}.`;
   return `${profile.artistCount} artists across ${profile.songCount} songs.`;
 }
+
+// Spotify's listening history (JSON). Two versions exist:
+//   "Account data":       StreamingHistory_music_0.json  { endTime, artistName, trackName, msPlayed }
+//   "Extended history":   Streaming_History_Audio_*.json { ts, master_metadata_track_name,
+//                          master_metadata_album_artist_name, master_metadata_album_album_name, ms_played }
+// Podcast episodes have no track name and are left out. Spotify has no genres in these files.
+export function readSpotify(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("This doesn't look like a Spotify history file. Try one named StreamingHistory_music_0.json.");
+  }
+  if (!Array.isArray(data)) throw new Error("This doesn't look like a Spotify history file. Try one named StreamingHistory_music_0.json.");
+  const plays = [];
+  for (const r of data) {
+    if (!r || typeof r !== 'object') continue;
+    const song = (r.trackName ?? r.master_metadata_track_name ?? '').trim();
+    if (!song) continue;
+    const ms = Number(r.msPlayed ?? r.ms_played);
+    // endTime is UTC written as "2024-01-31 22:15"; ts is already a full timestamp.
+    const time = r.ts || (r.endTime ? `${r.endTime.replace(' ', 'T')}:00Z` : '');
+    plays.push({
+      song,
+      artist: (r.artistName ?? r.master_metadata_album_artist_name ?? '').trim() || 'Unknown artist',
+      album: (r.master_metadata_album_album_name ?? '').trim(),
+      genre: '',
+      ms: Number.isFinite(ms) ? ms : null,
+      time,
+      count: 1
+    });
+  }
+  if (!plays.length) throw new Error('No songs found in this file. Spotify podcast-only files have no music in them.');
+  return plays;
+}
+
+// Any supported file: Spotify JSON or Apple Music CSV.
+export function readHistory(text) {
+  return text.trimStart().startsWith('[') ? readSpotify(text) : readPlays(text);
+}

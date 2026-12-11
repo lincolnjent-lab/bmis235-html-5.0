@@ -7,8 +7,10 @@
   <meta name="description" content="Upload your Apple Music history and discover songs you've never heard.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@700&family=Figtree:wght@400;600;700;900&display=swap">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/spotify.css">
+  <script>try { document.documentElement.dataset.service = localStorage.getItem("freshfinds-service") || "apple"; } catch (e) {}</script>
 </head>
 <body>
   <div class="accent-bar" aria-hidden="true"></div>
@@ -24,7 +26,7 @@
         <div id="bubble-taste">
           <h2 class="label" id="taste-label">Your taste</h2>
           <div id="taste-empty" class="taste-body">
-            <p>Hey! Show me your Apple Music export.</p>
+            <p id="taste-ask">Hey! Show me your Apple Music export.</p>
             <div class="actions">
               <button class="btn-solid" type="button" data-pick-file>Upload export</button>
               <button class="btn-outline" type="button" id="try-sample">Try sample data</button>
@@ -43,7 +45,7 @@
           <ul class="chips" id="style-chips" hidden></ul>
           <p class="stats" id="style-albums" hidden></p>
         </div>
-        <input type="file" id="file-input" accept=".csv,text/csv" hidden>
+        <input type="file" id="file-input" accept=".csv,.json,text/csv,application/json" multiple hidden>
       </div>
       <div class="track" id="track">
         <button class="guy" id="guy" type="button" aria-label="Poke the cassette guy">
@@ -97,6 +99,10 @@
     </section>
 
     <section class="style-panel" id="style-panel" aria-labelledby="style-label" hidden>
+      <div class="service" role="group" aria-label="Music service">
+        <button type="button" data-service="apple" aria-pressed="true">Apple Music</button>
+        <button type="button" data-service="spotify" aria-pressed="false">Spotify</button>
+      </div>
       <h2 class="label" id="style-label">Your album screenshots</h2>
       <label class="dropzone" id="dropzone">
         <input type="file" id="shot-input" accept="image/*" multiple>
