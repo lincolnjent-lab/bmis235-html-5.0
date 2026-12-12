@@ -20,7 +20,7 @@ export function initBoombox({ boombox, song, $, announce }) {
   };
   function load(s) {
     forget(audio);
-    audio = s.preview ? preview(s.preview, s) : null;
+    audio = s.preview ? preview(s.preview) : null;
     if (audio) {
       // Paused by another preview starting, or finished: the reels stop.
       audio.addEventListener('pause', () => boombox.classList.remove('is-playing'));
