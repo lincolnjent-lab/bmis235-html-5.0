@@ -7,6 +7,7 @@ import { initBoombox } from './boombox.js';
 import { initStyleMode } from './style-mode.js';
 import { initWho, describeWho } from './who.js';
 import { buildRecs, coverColor } from './recs.js';
+import { initCursor } from './cursor.js';
 
 const $ = (id) => document.getElementById(id);
 const announce = (text) => { $('card-announce').textContent = text; };
@@ -219,3 +220,4 @@ document.querySelectorAll('[data-soon]').forEach((btn) => {
 });
 
 setAccent();
+initCursor();

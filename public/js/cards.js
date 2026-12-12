@@ -94,7 +94,7 @@ function makeCard(first, pool, announce) {
 
   play.addEventListener('click', () => {
     if (!audio) {
-      audio = preview(song.preview);
+      audio = preview(song.preview, song);
       audio.addEventListener('play', () => { playing(true); play.setAttribute('aria-label', `Pause ${song.title}`); });
       audio.addEventListener('pause', () => { playing(false); play.setAttribute('aria-label', `Play a preview of ${song.title}`); });
       audio.addEventListener('ended', () => playing(false));
