@@ -1,4 +1,4 @@
-// Fresh Finds server. Everything except /api/* is the static site in public/.
+// Performative.com server. Everything except /api/* is the static site in public/.
 // GET /api/apple?title=&artist= finds a song's Apple Music link with Apple's free
 // public search (no key needed).
 // GET /api/spotify?title=&artist= finds a song's own Spotify page. It needs a free
