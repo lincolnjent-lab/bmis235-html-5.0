@@ -525,16 +525,15 @@ footer strong { color: var(--text); }
 
 /* ---- Know your style: Who are you? ---- */
 .who-btn {
-  min-height: 0;
-  padding: 7px 12px;
+  min-height: 46px;
+  padding: 6px 12px;
   border: 0;
   border-radius: 14px;
   background: var(--accent);
   color: #000;
   font-family: "Space Grotesk", Inter, sans-serif;
   font-weight: 800;
-  font-size: clamp(1.9rem, 8vw, 2.6rem);
-  line-height: 1.05;
+  font-size: 1.35rem;
   letter-spacing: .06em;
   transition: transform .15s ease;
 }
@@ -694,6 +693,8 @@ footer strong { color: var(--text); }
 /* ---- Know your style panel ---- */
 .style-panel { display: flex; flex-direction: column; gap: 12px; }
 .style-panel[hidden] { display: none; }
+/* Before the quiz opens, the button is the whole panel: full width, slim */
+:root .style-panel:has(> #who[hidden]) { padding: 0; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .generate:disabled { opacity: .45; cursor: not-allowed; }
 
 @media (prefers-reduced-motion: reduce) {
