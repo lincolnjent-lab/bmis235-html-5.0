@@ -2,9 +2,9 @@
 // (or your finger's) and drift back once it has passed. Spotify mode doesn't use it.
 import { getService, onServiceChange } from './service.js';
 
-const GAP = 24; // space between dots
-const REACH = 120; // how far from the pointer dots are pushed
-const PUSH = 26; // how far the nearest dots move
+const GAP = 30; // space between dots
+const REACH = 90; // how far from the pointer dots are pushed
+const PUSH = 11; // how far the nearest dots move (kept small so it stays calm)
 
 export function initDots() {
   const canvas = document.createElement('canvas');
@@ -29,8 +29,8 @@ export function initDots() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     dots = [];
     const ox = (w % GAP) / 2;
-    const oy = (h % GAP) / 2;
-    for (let y = oy; y <= h; y += GAP) {
+    const oy = -(window.scrollY % GAP);
+    for (let y = oy; y <= h + GAP; y += GAP) {
       for (let x = ox; x <= w; x += GAP) dots.push({ hx: x, hy: y, x, y });
     }
     draw();
@@ -38,11 +38,11 @@ export function initDots() {
 
   function draw() {
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(255, 255, 255, .2)';
+    ctx.fillStyle = 'rgba(255, 255, 255, .11)';
     ctx.beginPath();
     for (const d of dots) {
-      ctx.moveTo(d.x + 1.35, d.y);
-      ctx.arc(d.x, d.y, 1.35, 0, Math.PI * 2);
+      ctx.moveTo(d.x + 1.1, d.y);
+      ctx.arc(d.x, d.y, 1.1, 0, Math.PI * 2);
     }
     ctx.fill();
   }
@@ -62,8 +62,8 @@ export function initDots() {
         tx += (dx / dist) * f;
         ty += (dy / dist) * f;
       }
-      d.x += (tx - d.x) * 0.16;
-      d.y += (ty - d.y) * 0.16;
+      d.x += (tx - d.x) * 0.3;
+      d.y += (ty - d.y) * 0.3;
       if (Math.abs(tx - d.x) > 0.05 || Math.abs(ty - d.y) > 0.05) moving = true;
     }
     draw();
@@ -80,6 +80,19 @@ export function initDots() {
   document.addEventListener('pointerleave', () => { px = py = -9999; wake(); });
   addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') { px = py = -9999; wake(); } });
   addEventListener('resize', build);
+  // The dots scroll with the page (instead of staying put while everything slides over
+  // them), so nothing drifts against anything else.
+  let lastOff = window.scrollY % GAP;
+  addEventListener('scroll', () => {
+    if (getService() !== 'apple') return;
+    const off = window.scrollY % GAP;
+    let delta = lastOff - off;
+    if (delta > GAP / 2) delta -= GAP;
+    if (delta < -GAP / 2) delta += GAP;
+    lastOff = off;
+    for (const d of dots) { d.hy += delta; d.y += delta; }
+    if (!running) draw();
+  }, { passive: true });
   onServiceChange(() => { px = py = -9999; build(); });
   build();
 }
