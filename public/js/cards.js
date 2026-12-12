@@ -3,6 +3,7 @@ import { POOL } from './songs.js';
 import { getService, serviceText, onServiceChange } from './service.js';
 import { preview, forget } from './player.js';
 import { linkNow, findLink } from './links.js';
+import { fans } from './weird.js';
 
 // Song cards: click to flip toward the side you clicked. Real songs have a play button
 // in the middle of the cover for their 30-second preview. "Open in …" works on one press;
@@ -34,9 +35,11 @@ onServiceChange(() => {
 
 // Fill the grids. `songs` is { main: [...], rare: [...] }: the sample songs until
 // the quiz finds real ones (see recs.js), which can call this again.
+// Only the grids named in `songs` are refilled; the others keep their cards.
 export function initCards(announce, songs = POOL) {
-  shown.clear();
   document.querySelectorAll('.grid[data-group]').forEach((grid) => {
+    if (!(grid.dataset.group in songs)) return;
+    grid.querySelectorAll('.card').forEach((c) => shown.delete(c.dataset.key));
     const pool = songs[grid.dataset.group] || [];
     const picks = [];
     // One song per artist to start, skipping anything already heard or rejected.
@@ -79,7 +82,14 @@ function makeCard(first, pool, announce) {
     song = s;
     card.style.setProperty('--song', s.color);
     card.querySelector('.title').textContent = s.title;
+    card.dataset.key = keyOf(s);
     card.querySelector('.artist').textContent = s.artist;
+    if (s.fans != null) {
+      const f = document.createElement('span');
+      f.className = 'fans';
+      f.textContent = fans(s.fans);
+      card.querySelector('.artist').append(f);
+    }
     // Real songs have a cover; the sample songs are just their color.
     card.querySelector('.art').style.backgroundImage = s.art ? `url("${s.art}")` : '';
     front.setAttribute('aria-label', `${s.title} by ${s.artist}. Flip for options.`);

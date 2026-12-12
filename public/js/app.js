@@ -8,6 +8,7 @@ import { initWho, describeWho, welcome } from './who.js';
 import { initUploadHelp } from './upload-help.js';
 import { initDots } from './dots.js';
 import { buildRecs, coverColor } from './recs.js';
+import { findWeird } from './weird.js';
 
 const $ = (id) => document.getElementById(id);
 const announce = (text) => { $('card-announce').textContent = text; };
@@ -94,16 +95,23 @@ const mascot = initMascot({ guy: $('guy'), track: $('track'), bubble: $('bubble'
 // The layout changes with the service, so put the guy back under the pressed button.
 onServiceChange(() => mascot.moveTo(dialButtons.find((b) => b.getAttribute('aria-pressed') === 'true') || dialButtons[0], false));
 
+// Modes: "songs" (Play it safe), "style" (Know your style) and "weird" (Get weird).
 function setMode(mode) {
   const style = mode === 'style';
+  const weird = mode === 'weird';
   $('songs-area').hidden = style;
+  $('main-groups').hidden = weird;
+  $('weird-groups').hidden = !weird;
+  $('songs-label').textContent = weird ? 'Small creators' : 'Your fresh finds';
   $('style-panel').hidden = !style;
-  $('bubble-taste').hidden = style;
+  $('bubble-taste').hidden = style || weird;
   $('bubble-style').hidden = !style;
+  $('bubble-weird').hidden = !weird;
   if (style && $('who').hidden) $('style-say').textContent = welcome();
-  if (!style && dialButtons.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.mode === 'style') {
-    press(dialButtons[0]);
-  }
+  if (weird) loadWeird();
+  // Code can change the mode too (the quiz, an upload): keep the dial in step.
+  const pressed = dialButtons.find((b) => b.getAttribute('aria-pressed') === 'true');
+  if (pressed?.dataset.mode !== mode) press(dialButtons.find((b) => b.dataset.mode === mode) || dialButtons[0]);
 }
 
 function press(btn) {
@@ -200,8 +208,49 @@ function showRecs(recs) {
   if (recs.rarest) boom.setSong(recs.rarest);
 }
 
+// ---- Get weird: small artists who still sound like you ----
+
+let weirdFor = null; // the liked artists the current small-artist songs came from
+let weirdLoading = null;
+
+function likedArtists() {
+  if (profile?.topArtists) return profile.topArtists.map((a) => a.name);
+  if (profile?.favorites) return [...profile.favorites, ...profile.known].map((a) => a.name);
+  return ['Phoebe Bridgers', 'Mac DeMarco', 'Frank Ocean', 'Tame Impala', 'Clairo', 'Steve Lacy'];
+}
+
+async function loadWeird() {
+  const liked = likedArtists();
+  const key = liked.join('|');
+  if (weirdFor === key || weirdLoading) return;
+  const say = (text) => { $('weird-say').textContent = text; };
+  const grids = document.querySelectorAll('#weird-groups .grid');
+  say('Digging through the crates for artists almost nobody has found yet…');
+  grids.forEach((g) => g.classList.add('is-loading'));
+  try {
+    weirdLoading = findWeird(liked);
+    const songs = await weirdLoading;
+    await Promise.all([...songs.tiny, ...songs.small].map(async (s) => { s.color = await coverColor(s); }));
+    initCards(announce, songs);
+    $('g-tiny').parentElement.hidden = !songs.tiny.length;
+    $('g-small').parentElement.hidden = !songs.small.length;
+    weirdFor = key;
+    say('These artists have tiny fanbases, and some have barely a hundred fans. Find one you like? Follow them, save the song, tell a friend. That\'s how small creators keep going.');
+  } catch {
+    say("I couldn't reach the small artists right now. Press Get weird again in a bit.");
+  } finally {
+    weirdLoading = null;
+    grids.forEach((g) => g.classList.remove('is-loading'));
+  }
+}
+
 // Hover, focus or play a song and the guide says why it was picked.
 document.addEventListener('song-focus', ({ detail: song }) => {
+  if (song.fans != null) {
+    $('weird-why').textContent = `${song.title}: ${song.why}`;
+    $('weird-why').hidden = false;
+    return;
+  }
   const line = $('taste-why');
   line.textContent = `${song.title}: ${song.why}`;
   line.hidden = false;

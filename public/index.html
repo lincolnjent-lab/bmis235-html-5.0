@@ -51,6 +51,11 @@
           <h2 class="label">Know your style</h2>
           <p id="style-say" aria-live="polite">Let's get to know you. Up for a quick quiz?</p>
         </div>
+        <div id="bubble-weird" hidden>
+          <h2 class="label">Get weird</h2>
+          <p id="weird-say" aria-live="polite">Small artists, real people. Let me dig some up for you.</p>
+          <p class="why-line" id="weird-why" aria-live="polite" hidden></p>
+        </div>
         <input type="file" id="file-input" accept=".csv,.json,text/csv,application/json" multiple hidden>
       </div>
       <div class="track" id="track">
@@ -131,7 +136,7 @@
       <div class="dial" id="dial" role="group" aria-labelledby="dial-label">
         <button type="button" aria-pressed="true" data-mode="songs">Play it safe</button>
         <button type="button" aria-pressed="false" data-mode="style">Know your style</button>
-        <button type="button" aria-pressed="false" data-mode="songs">Get weird</button>
+        <button type="button" aria-pressed="false" data-mode="weird">Get weird</button>
       </div>
     </section>
 
@@ -174,7 +179,17 @@
     <div id="songs-area">
       <section aria-labelledby="songs-label">
         <h2 class="label" id="songs-label" style="margin-bottom: 10px">Your fresh finds</h2>
-        <div class="groups">
+        <div class="groups" id="weird-groups" hidden>
+          <section class="group" aria-labelledby="g-tiny">
+            <h3 id="g-tiny">Almost nobody's heard these <span>under 1,000 fans</span></h3>
+            <ul class="grid" data-group="tiny"></ul>
+          </section>
+          <section class="group" aria-labelledby="g-small">
+            <h3 id="g-small">Still under the radar <span>under 25,000 fans</span></h3>
+            <ul class="grid" data-group="small"></ul>
+          </section>
+        </div>
+        <div class="groups" id="main-groups">
         <section class="group" aria-labelledby="g-main">
           <h3 id="g-main">From your main genres</h3>
           <ul class="grid" data-group="main"></ul>

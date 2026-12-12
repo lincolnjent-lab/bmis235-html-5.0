@@ -496,6 +496,9 @@ a.back-btn { text-decoration: none; text-align: center; }
 .grid.is-loading .card { animation: loading 1s ease-in-out infinite alternate; pointer-events: none; }
 @keyframes loading { to { opacity: .35; } }
 .artist { display: block; color: var(--muted); font-size: .78rem; }
+/* Get weird: the artist's fan count under their name */
+.artist .fans { display: block; margin-top: 2px; color: var(--accent); font-weight: 700; font-size: .72rem; }
+.groups[hidden], .group[hidden] { display: none; }
 
 .generate {
   min-height: 48px;
