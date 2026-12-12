@@ -47,7 +47,7 @@ export function initBoombox({ boombox, song, $, announce }) {
       boombox.style.setProperty('--dust', left / CLICKS);
       if (!reduceMotion) {
         restart(boombox, 'is-hit');
-        puffDust(boombox, 6 + clicks * 5, clicks);
+        puffDust(boombox, Math.round((6 + clicks * 5) / 2), clicks); // half as much dust on the first two clicks
       }
       announce(`${left} more ${left === 1 ? 'click' : 'clicks'} to go.`);
       return;
