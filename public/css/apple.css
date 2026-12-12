@@ -1,0 +1,106 @@
+/* Apple Music design ("Glass"): frosted panels floating over the moving dots, a soft glow
+   behind everything that takes on the current album's color, bigger titles, and covers
+   that lift off the page. Only applies while <html data-service="apple">. */
+:root[data-service="apple"] { --pink: #ff6fa5; --glass: rgba(28, 28, 31, .62); --glass-line: rgba(255, 255, 255, .08); --bg: #0b0b0d; }
+
+/* Glow: two big soft lights in the corners, one in the accent color. */
+:root[data-service="apple"] body::before {
+  content: "";
+  position: fixed;
+  inset: -20vmax;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(38vmax 30vmax at 18% 12%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 70%),
+    radial-gradient(34vmax 28vmax at 88% 30%, color-mix(in srgb, var(--pink) 18%, transparent), transparent 70%),
+    radial-gradient(40vmax 30vmax at 60% 100%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
+}
+:root[data-service="apple"] .accent-bar { background: linear-gradient(90deg, var(--accent), var(--pink)); }
+:root[data-service="apple"] main { max-width: 920px; gap: 20px; }
+
+/* Title */
+:root[data-service="apple"] h1 { font-size: clamp(1.9rem, 6vw, 2.8rem); letter-spacing: -.035em; }
+:root[data-service="apple"] h1 span {
+  background: linear-gradient(100deg, var(--accent) 10%, var(--pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Frosted glass panels */
+:root[data-service="apple"] .bubble,
+:root[data-service="apple"] .dial,
+:root[data-service="apple"] .style-panel,
+:root[data-service="apple"] #songs-area,
+:root[data-service="apple"] .btn-outline,
+:root[data-service="apple"] .service {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid var(--glass-line);
+}
+:root[data-service="apple"] .bubble { border-radius: 20px; padding: 16px 18px; box-shadow: 0 20px 40px -24px rgba(0, 0, 0, .8); }
+:root[data-service="apple"] .bubble::after {
+  /* only the half that pokes out below the see-through bubble */
+  background: rgba(31, 31, 34, .92);
+  border-right: 1px solid var(--glass-line);
+  border-bottom: 1px solid var(--glass-line);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+:root[data-service="apple"] .chips li { background: rgba(255, 255, 255, .07); border: 1px solid var(--glass-line); }
+:root[data-service="apple"] .style-panel, :root[data-service="apple"] #songs-area { border-radius: 22px; padding: 18px; }
+@media (max-width: 639px) {
+  :root[data-service="apple"] .style-panel, :root[data-service="apple"] #songs-area { padding: 14px 12px; border-radius: 18px; }
+}
+
+/* Dial: a glass segmented control; the chosen mode glows. */
+:root[data-service="apple"] .dial { border-radius: 16px; padding: 5px; }
+:root[data-service="apple"] .dial button { border-radius: 12px; }
+:root[data-service="apple"] .dial button:hover { background: rgba(255, 255, 255, .06); }
+:root[data-service="apple"] .dial button[aria-pressed="true"] {
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--pink)));
+  color: #fff;
+  box-shadow: 0 8px 22px -8px var(--accent), inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+
+/* Section titles: big and bold, with a chevron like a "see more" row. */
+:root[data-service="apple"] #songs-label { font-size: clamp(1.35rem, 4vw, 1.7rem); font-weight: 800; letter-spacing: -.02em; text-transform: none; color: var(--text); }
+:root[data-service="apple"] .group h3 { font-size: 1rem; font-weight: 800; letter-spacing: -.01em; }
+:root[data-service="apple"] .group h3::after { content: " ›"; color: var(--accent); font-weight: 900; }
+
+/* Covers that float: no box around the card, a shadow tinted with the cover's color,
+   and a lift on hover. */
+:root[data-service="apple"] .front { background: transparent; border: 0; padding: 0 0 6px; border-radius: 12px; transition: transform .25s cubic-bezier(.3, .7, .3, 1.3); }
+:root[data-service="apple"] .front .art { aspect-ratio: 1; border-radius: 12px; margin-bottom: 8px; box-shadow: 0 14px 28px -14px color-mix(in srgb, var(--song) 85%, #000), 0 2px 6px rgba(0, 0, 0, .35); transition: box-shadow .25s ease, transform .25s ease; }
+:root[data-service="apple"] .front:hover, :root[data-service="apple"] .front:focus-visible { transform: translateY(-4px); box-shadow: none; }
+:root[data-service="apple"] .front:hover .art, :root[data-service="apple"] .front:focus-visible .art { box-shadow: 0 22px 34px -14px var(--song), 0 2px 6px rgba(0, 0, 0, .35); }
+:root[data-service="apple"] .front:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+:root[data-service="apple"] .title { font-size: .9rem; }
+:root[data-service="apple"] .back { border-radius: 12px; }
+:root[data-service="apple"] .play-zone { top: 0; left: 0; right: 0; }
+
+/* A spotlight under the boombox. */
+:root[data-service="apple"] .boom-stage { position: relative; }
+:root[data-service="apple"] .boom-stage::before {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 4%;
+  height: 40%;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 40%, transparent), transparent);
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+/* Buttons */
+:root[data-service="apple"] .generate, :root[data-service="apple"] .who-btn {
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 50%, var(--pink)));
+  color: #fff;
+  border-radius: 14px;
+  box-shadow: 0 12px 26px -12px var(--accent);
+}
+:root[data-service="apple"] .btn-solid { border-radius: 12px; }
+:root[data-service="apple"] .btn-outline { border-radius: 12px; }
+:root[data-service="apple"] footer { background: transparent; border-top-color: var(--glass-line); }
