@@ -16,6 +16,15 @@ const MIN = 15;
 const MAX = 25;
 const SLOTS = 4;
 
+// What the guide says when you open Know your style.
+export function welcome() {
+  let done = false;
+  try { done = Boolean(localStorage.getItem('freshfinds-quiz-v1')); } catch { /* private mode */ }
+  return done
+    ? "Back for round two? Retake the quiz and I'll fine-tune your picks."
+    : "Let's get to know you. Up for a quick quiz?";
+}
+
 export function initWho({ $, say, onDone }) {
   const panel = $('who');
   const form = $('who-form');
@@ -50,19 +59,20 @@ export function initWho({ $, say, onDone }) {
 
   $('who-start').addEventListener('click', () => {
     panel.hidden = false;
-    $('shot-area').hidden = true;
     $('who-start').hidden = true;
-    say('Who are you? Give me three artists from different genres.');
+    say('First things first: three artists you love, from three different genres.');
     inputs[0].focus();
   });
-  $('who-cancel').addEventListener('click', close);
+  $('who-cancel').addEventListener('click', () => {
+    close();
+    say("No rush. I'll be right here when you're ready.");
+  });
 
   function close() {
     panel.hidden = true;
     form.hidden = false;
     pickStep.hidden = true;
     nudge.hidden = true;
-    $('shot-area').hidden = false;
     $('who-start').hidden = false;
     error.hidden = true;
     inputs.forEach((i) => i.classList.remove('is-same'));
@@ -450,7 +460,7 @@ export function initWho({ $, say, onDone }) {
     setTimeout(() => {
       close();
       done.disabled = false;
-      say('Show me some album covers you love.');
+      say(welcome());
       onDone({ favorites, known, skipped, genres, disliked, questioned: [...questioned] });
     }, 900);
   }

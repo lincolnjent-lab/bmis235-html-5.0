@@ -49,9 +49,7 @@
         </div>
         <div id="bubble-style" hidden>
           <h2 class="label">Know your style</h2>
-          <p id="style-say" aria-live="polite">Show me some album covers you love.</p>
-          <ul class="chips" id="style-chips" hidden></ul>
-          <p class="stats" id="style-albums" hidden></p>
+          <p id="style-say" aria-live="polite">Let's get to know you. Up for a quick quiz?</p>
         </div>
         <input type="file" id="file-input" accept=".csv,.json,text/csv,application/json" multiple hidden>
       </div>
@@ -137,7 +135,7 @@
       </div>
     </section>
 
-    <section class="style-panel" id="style-panel" aria-labelledby="style-label" hidden>
+    <section class="style-panel" id="style-panel" aria-label="Know your style" hidden>
       <button class="who-btn" type="button" id="who-start">WHO ARE YOU?</button>
       <div class="who" id="who" hidden>
         <div class="who-nudge" id="who-nudge" role="alertdialog" aria-labelledby="who-nudge-text" hidden>
@@ -170,17 +168,6 @@
           </div>
         </div>
         <button class="who-cancel" type="button" id="who-cancel">Cancel</button>
-      </div>
-      <div class="shot-area" id="shot-area">
-      <h2 class="label" id="style-label">Your album screenshots</h2>
-      <label class="dropzone" id="dropzone">
-        <input type="file" id="shot-input" accept="image/*" multiple>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3M12 15V4M7 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-        <span class="drop-title">Add album screenshots</span>
-      </label>
-      <ul class="shots" id="shots"></ul>
-      <button class="generate" type="button" id="analyze" disabled>Read my style</button>
-      <p class="hint" id="style-msg" aria-live="polite"></p>
       </div>
     </section>
 

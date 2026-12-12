@@ -4,8 +4,7 @@ import { setAccent } from './accent.js';
 import { initMascot } from './mascot.js';
 import { initCards } from './cards.js';
 import { initBoombox } from './boombox.js';
-import { initStyleMode } from './style-mode.js';
-import { initWho, describeWho } from './who.js';
+import { initWho, describeWho, welcome } from './who.js';
 import { initUploadHelp } from './upload-help.js';
 import { initDots } from './dots.js';
 import { buildRecs, coverColor } from './recs.js';
@@ -101,6 +100,7 @@ function setMode(mode) {
   $('style-panel').hidden = !style;
   $('bubble-taste').hidden = style;
   $('bubble-style').hidden = !style;
+  if (style && $('who').hidden) $('style-say').textContent = welcome();
   if (!style && dialButtons.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.mode === 'style') {
     press(dialButtons[0]);
   }
@@ -118,7 +118,7 @@ dialButtons.forEach((btn) => {
   });
 });
 
-// ---- Song cards, the boombox and the style screenshots ----
+// ---- Song cards and the boombox ----
 
 initCards(announce);
 
@@ -137,7 +137,6 @@ const boom = initBoombox({
   }
 });
 
-initStyleMode({ $ });
 
 // "Who are you?": three favorite artists plus 15–25 clicks on artists you know.
 // Its answers fill the taste box, then real songs from Apple replace the sample cards.
