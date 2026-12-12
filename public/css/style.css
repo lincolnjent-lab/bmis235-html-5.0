@@ -512,20 +512,23 @@ a.back-btn { text-decoration: none; text-align: center; }
 .ss-rule-list b { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--accent); color: #000; font-size: 1.1rem; }
 .ss-rule-list strong { margin-right: 6px; }
 .ss-note { margin: 0; color: var(--muted); font-size: .85rem; }
-.ss-top { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: .9rem; }
-#ss-done.is-ready { animation: ss-ready 1.4s ease-in-out infinite; }
-@keyframes ss-ready { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent); } }
+.ss-top { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .9rem; }
+#ss-count { margin-right: auto; }
+#ss-done.is-ready { animation: ss-ready 2.6s ease-in-out infinite; }
+@keyframes ss-ready { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); } }
 .ss-remind { margin: 0; padding: 8px 12px; border-radius: 10px; text-align: center; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text, #fff); font-size: .88rem; }
 .ss-deck { position: relative; height: min(400px, 52vh); width: min(300px, 100%); margin: 0 auto; perspective: 1200px; }
 .ss-empty { margin: auto; padding-top: 40%; text-align: center; color: var(--muted); }
-.ss-card { position: absolute; inset: 0; touch-action: none; user-select: none; cursor: grab; transition: transform .28s ease, opacity .28s ease; outline-offset: 4px; }
+.ss-card { position: absolute; inset: 0; touch-action: none; user-select: none; cursor: grab; outline-offset: 4px; will-change: transform; transition: transform .45s cubic-bezier(.22, .8, .3, 1), opacity .45s ease; }
 .ss-card.is-dragging { transition: none; cursor: grabbing; }
-.ss-card.is-behind { transform: scale(.94) translateY(14px); opacity: .55; pointer-events: none; }
-.ss-card.is-gone { pointer-events: none; opacity: 0; }
-.ss-card.to-right { transform: translateX(140%) rotate(18deg) !important; }
-.ss-card.to-left { transform: translateX(-140%) rotate(-18deg) !important; }
-.ss-card.to-down { transform: translateY(120%) scale(.9) !important; }
-.ss-flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3, 1.3, .5, 1); }
+.ss-card.is-behind { transform: scale(.95) translateY(12px); opacity: .6; pointer-events: none; }
+.ss-card.is-entering { transform: scale(.9) translateY(24px); opacity: 0; transition: none; }
+.ss-card.is-gone { pointer-events: none; opacity: 0; transition: transform .5s cubic-bezier(.4, 0, .7, .4), opacity .45s ease .05s; }
+.ss-card.to-right, .ss-card.from-right { transform: translateX(130%) rotate(14deg); }
+.ss-card.to-left, .ss-card.from-left { transform: translateX(-130%) rotate(-14deg); }
+.ss-card.to-down, .ss-card.from-down { transform: translateY(90%) scale(.92); }
+.ss-card.from-right, .ss-card.from-left, .ss-card.from-down { opacity: 0; transition: none; }
+.ss-flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.4, 0, .2, 1); }
 .ss-card.is-flipped .ss-flip { transform: rotateX(180deg); }
 .ss-face { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; backface-visibility: hidden; background: #18181b; box-shadow: 0 24px 50px -20px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(255, 255, 255, .08); }
 .ss-photo { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(150deg, var(--genre), #111) center / cover; }
@@ -534,7 +537,7 @@ a.back-btn { text-decoration: none; text-align: center; }
 .ss-info { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 4px; padding: 60px 18px 18px; background: linear-gradient(transparent, rgba(0, 0, 0, .85)); }
 .ss-name { font: 800 1.6rem/1.1 "Space Grotesk", Inter, sans-serif; color: #fff; }
 .ss-meta { color: rgba(255, 255, 255, .75); font-size: .9rem; }
-.ss-stamp { position: absolute; top: 22px; padding: 6px 12px; border: 3px solid; border-radius: 10px; font: 800 1.3rem/1 "Space Grotesk", Inter, sans-serif; font-style: normal; letter-spacing: .05em; opacity: 0; transition: opacity .1s; }
+.ss-stamp { position: absolute; top: 22px; padding: 6px 12px; border: 3px solid; border-radius: 10px; font: 800 1.3rem/1 "Space Grotesk", Inter, sans-serif; font-style: normal; letter-spacing: .05em; opacity: 0; transition: opacity .15s ease; }
 .ss-stamp[data-dir="right"] { left: 18px; color: #4ade80; transform: rotate(-12deg); }
 .ss-stamp[data-dir="left"] { right: 18px; color: #60a5fa; transform: rotate(12deg); }
 .ss-stamp[data-dir="down"] { left: 50%; top: 40%; color: #f87171; transform: translateX(-50%) rotate(-6deg); }
@@ -699,6 +702,11 @@ footer strong { color: var(--text); }
 }
 @keyframes rewind-badge { 0% { opacity: 0; transform: translate(-40%, -50%); } 20%, 70% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; transform: translate(-60%, -50%); } }
 .undo:disabled { opacity: .35; cursor: not-allowed; }
+/* Undo buttons are just the icon */
+.icon-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; flex: none; border: 1px solid rgba(255, 255, 255, .16); border-radius: 50%; background: rgba(255, 255, 255, .04); color: inherit; cursor: pointer; transition: background .2s ease, transform .2s ease; }
+.icon-btn svg { width: 20px; height: 20px; }
+.icon-btn:not(:disabled):hover { background: rgba(255, 255, 255, .1); }
+.icon-btn:not(:disabled):active { transform: scale(.92); }
 .shards i {
   position: absolute;
   inset: 0;
@@ -810,3 +818,7 @@ footer strong { color: var(--text); }
 .dots { position: fixed; inset: 0; z-index: -1; width: 100vw; height: 100vh; pointer-events: none; }
 :root[data-service="spotify"] .dots { display: none; }
 @media (prefers-reduced-motion: reduce) { .upload-help, .upload-dialog[open] { animation: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-card, .ss-card.is-gone, .ss-flip { transition-duration: .01s; }
+}

@@ -170,7 +170,7 @@
           <div class="who-progress"><div class="who-track"><i id="who-bar"></i></div><span id="who-count" aria-live="polite">0 / 15</span></div>
           <ul class="who-grid" id="who-grid"></ul>
           <div class="who-actions">
-            <button class="btn-outline undo" type="button" id="who-undo" disabled aria-label="Undo the last step"><span aria-hidden="true">↶</span> Undo</button>
+            <button class="icon-btn undo" type="button" id="who-undo" disabled aria-label="Undo the last step" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
             <button class="btn-outline" type="button" id="who-shuffle">None of these</button>
             <button class="btn-solid" type="button" id="who-done" hidden>Done</button>
             <button class="no-likey" type="button" id="who-nolikey" aria-pressed="false">No Likey</button>
@@ -187,11 +187,11 @@
             <li><b aria-hidden="true">↓</b><span><strong>Swipe down</strong> I don't like them</span></li>
             <li><b aria-hidden="true">↑</b><span><strong>Swipe up</strong> Flip the card for their profile</span></li>
           </ul>
-          <p class="ss-note">On a computer, drag the card, use the arrow keys or the buttons. Keep going as long as you like: more swipes, sharper picks.</p>
+          <p class="ss-note">On a computer, drag the card, use the arrow keys or the buttons. Made a mistake? Hit undo. Keep going as long as you like: more swipes, sharper picks.</p>
           <button class="generate" type="button" id="ss-go">Start swiping</button>
         </div>
         <div class="ss-play" id="ss-play" hidden>
-          <div class="ss-top"><span id="ss-count" aria-live="polite">0 swiped</span><button class="btn-solid" type="button" id="ss-done">I'm done</button></div>
+          <div class="ss-top"><span id="ss-count" aria-live="polite">0 swiped</span><button class="icon-btn undo" type="button" id="ss-undo" disabled aria-label="Undo the last swipe" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></button><button class="btn-solid" type="button" id="ss-done">I'm done</button></div>
           <p class="ss-remind" id="ss-remind" hidden>50 swipes! You can stop whenever you like.</p>
           <div class="ss-deck" id="ss-deck"></div>
           <div class="ss-buttons">

@@ -39,6 +39,9 @@ export function initSuper({ $, say, saved, onDone }) {
   let answers = [];   // { artist, dir }
   let growing = null; // a Deezer lookup for more artists, while one runs
   let card = null;    // the card on top
+  let behind = null;  // the card waiting under it
+  let history = [];   // what things looked like before each swipe, for Undo
+  const undoBtn = $('ss-undo');
   let buckets = new Map(); // genre -> artists still to show
   let weights = {};   // how often each genre comes up
   let cool = new Map(); // genre -> cards until it can come back
@@ -70,6 +73,8 @@ export function initSuper({ $, say, saved, onDone }) {
     rules.hidden = true;
     play.hidden = false;
     answers = [];
+    history = [];
+    undoBtn.disabled = true;
     remind.hidden = true;
     doneBtn.classList.remove('is-ready');
     buildQueue();
@@ -85,12 +90,14 @@ export function initSuper({ $, say, saved, onDone }) {
   });
 
   doneBtn.addEventListener('click', finish);
+  undoBtn.addEventListener('click', undo);
 
   function close() {
     panel.hidden = true;
     $('style-start').hidden = false;
     deck.replaceChildren();
     card = null;
+    behind = null;
   }
 
   // ---- Who shows up ----
@@ -192,30 +199,66 @@ export function initSuper({ $, say, saved, onDone }) {
     return artist.ready;
   }
 
+  const empty = (text) => {
+    deck.replaceChildren(Object.assign(document.createElement('p'), { className: 'ss-empty', textContent: text }));
+    card = null;
+    behind = null;
+  };
+
   async function next() {
     fill();
     if (left() < 10) {
       const more = grow();
       if (!queue.length) {
-        deck.replaceChildren(Object.assign(document.createElement('p'), { className: 'ss-empty', textContent: 'Finding more artists…' }));
+        if (!deck.querySelector('.ss-card:not(.is-gone)')) empty('Finding more artists…');
         await more;
         fill();
       }
     }
     if (!queue.length) {
-      deck.replaceChildren(Object.assign(document.createElement('p'), { className: 'ss-empty', textContent: "That's everyone I can find for now. Press I'm done." }));
-      card = null;
+      empty("That's everyone I can find for now. Press I'm done.");
       doneBtn.classList.add('is-ready');
       return;
     }
+    deck.querySelector('.ss-empty')?.remove();
     const artist = queue.shift();
     fill();
     queue.forEach(prepare);
-    card = makeCard(artist);
-    const behind = queue[0] ? makeCard(queue[0], true) : null;
-    deck.replaceChildren(...[behind, card].filter(Boolean));
+    // The waiting card slides up to the front; a new one fades in behind it.
+    if (behind && behind.artist === artist) {
+      card = behind;
+      wake(card);
+    } else {
+      behind?.remove();
+      card = makeCard(artist);
+      deck.append(card);
+    }
+    behind = null;
     prepare(artist).then(() => paint(card, artist));
-    if (behind) prepare(queue[0]).then(() => paint(behind, behind.artist));
+    addBehind();
+  }
+
+  function addBehind() {
+    if (!queue[0]) return;
+    const el = makeCard(queue[0], true);
+    el.classList.add('is-entering');
+    deck.prepend(el);
+    void el.offsetWidth; // start the fade from the entering state
+    el.classList.remove('is-entering');
+    behind = el;
+    prepare(queue[0]).then(() => paint(el, el.artist));
+  }
+
+  function wake(el) {
+    el.classList.remove('is-behind');
+    el.inert = false;
+  }
+
+  function sleep(el) {
+    el.classList.add('is-behind');
+    el.classList.remove('is-flipped');
+    el.querySelector('.ss-back').inert = true;
+    el.inert = true;
   }
 
   // ---- The card ----
@@ -241,7 +284,7 @@ export function initSuper({ $, say, saved, onDone }) {
     el.querySelector('.ss-initial').textContent = artist.name.slice(0, 1);
     el.querySelector('.ss-name').textContent = artist.name;
     paint(el, artist);
-    if (isBehind) { el.inert = true; return el; }
+    if (isBehind) el.inert = true;
     el.tabIndex = 0;
     el.setAttribute('role', 'group');
     el.setAttribute('aria-label', `${artist.name}. Right: I know them. Left: never heard of them. Down: don't like them. Up: their profile.`);
@@ -250,7 +293,7 @@ export function initSuper({ $, say, saved, onDone }) {
   }
 
   function paint(el, artist) {
-    if (!el?.isConnected && el !== card) return;
+    if (!el) return;
     if (artist.img) el.querySelector('.ss-photo').style.backgroundImage = `url("${artist.img}")`;
     const bits = [artist.genre];
     if (artist.fans != null) bits.push(fans(artist.fans));
@@ -326,10 +369,17 @@ export function initSuper({ $, say, saved, onDone }) {
       flip(el);
       return;
     }
+    history.push({
+      artist: el.artist, dir, queue: [...queue], lastGenre, run, lefts,
+      buckets: new Map([...buckets].map(([g, l]) => [g, [...l]])),
+      cool: new Map(cool), reminded: !remind.hidden
+    });
+    undoBtn.disabled = false;
     answers.push({ artist: el.artist, dir });
     lefts = dir === 'left' ? lefts + 1 : 0;
     el.classList.add('is-gone', `to-${dir}`);
     el.style.transform = '';
+    setTimeout(() => el.remove(), 600);
     const stamp = el.querySelector(`.ss-stamp[data-dir="${dir}"]`);
     if (stamp) stamp.style.opacity = 1;
     count.textContent = `${answers.length} swiped`;
@@ -349,11 +399,40 @@ export function initSuper({ $, say, saved, onDone }) {
       doneBtn.classList.add('is-ready');
       say(`${REMIND_AT} swipes! Your picks are already sharper. Stop whenever you like, or keep going.`);
     }
-    setTimeout(next, 260);
+    next();
+  }
+
+  // ---- Undo: the last card comes back from where it went ----
+  function undo() {
+    const last = history.pop();
+    if (!last) return;
+    ({ queue, lastGenre, run, lefts, buckets, cool } = last);
+    answers.pop();
+    undoBtn.disabled = !history.length;
+    count.textContent = `${answers.length} swiped`;
+    remind.hidden = !last.reminded;
+    doneBtn.classList.toggle('is-ready', last.reminded);
+    deck.querySelectorAll('.ss-card.is-gone, .ss-empty').forEach((x) => x.remove());
+    behind?.remove();
+    behind = null;
+    if (card) { sleep(card); behind = card; }
+    card = makeCard(last.artist);
+    card.classList.add(`from-${last.dir}`);
+    deck.append(card);
+    void card.offsetWidth;
+    card.classList.remove(`from-${last.dir}`);
+    paint(card, last.artist);
+    card.focus({ preventScroll: true });
+    say(`Take two: ${last.artist.name}.`);
   }
 
   document.addEventListener('keydown', (e) => {
     if (panel.hidden || play.hidden || e.target.closest('input, textarea')) return;
+    if (e.key === 'Backspace' || (e.key === 'z' && (e.metaKey || e.ctrlKey))) {
+      e.preventDefault();
+      undo();
+      return;
+    }
     const dir = { ArrowRight: 'right', ArrowLeft: 'left', ArrowDown: 'down', ArrowUp: 'up' }[e.key];
     if (!dir) return;
     e.preventDefault();
