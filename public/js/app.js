@@ -179,7 +179,33 @@ async function useResult(result, note) {
 }
 
 const sayStyle = (text) => { $('style-say').textContent = text; };
-initWho({ $, say: sayStyle, onDone: (result) => useResult(result, 'Got it.') });
+initWho({ $, say: sayStyle, onDone: (result) => useResult(remember(result), 'Got it.') });
+
+// Taking "Who are you?" again doesn't wipe what we already learned: artists you said you
+// know (in either quiz) stay known, dislikes stay, and your old genres still count for half.
+function remember(fresh) {
+  const old = savedQuiz()?.result;
+  if (!old) return fresh;
+  const liked = new Set([...fresh.favorites, ...fresh.known].map((a) => a.genre));
+  const out = new Set([...(fresh.questioned || []), ...(old.questioned || []).filter((g) => !liked.has(g))]);
+  const names = new Set([...fresh.favorites, ...fresh.known].map((a) => a.name));
+  const known = [...fresh.known];
+  [...old.favorites, ...old.known].forEach((a) => {
+    if (!names.has(a.name) && !out.has(a.genre)) { names.add(a.name); known.push(a); }
+  });
+  const weights = {};
+  old.genres.forEach(([g, n]) => { weights[g] = n / 2; });
+  fresh.genres.forEach(([g, n]) => { weights[g] = (weights[g] || 0) + n; });
+  return {
+    ...fresh,
+    known,
+    disliked: [...new Set([...(old.disliked || []), ...(fresh.disliked || [])])],
+    unheard: (old.unheard || []).filter((a) => !names.has(a.name) && !out.has(a.genre)),
+    questioned: [...out],
+    genres: Object.entries(weights).filter(([g]) => !out.has(g)).sort((a, b) => b[1] - a[1]),
+    swipes: old.swipes || 0
+  };
+}
 
 // "Super Specific": the swipe quiz, unlocked by "Who are you?".
 const superQuiz = initSuper({ $, say: sayStyle, saved: savedQuiz, onDone: (result, n) => useResult(result, `${n} swipes in.`) });

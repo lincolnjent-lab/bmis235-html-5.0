@@ -1,6 +1,8 @@
 // "Super Specific": a swipe quiz that sharpens the results of "Who are you?".
 // It unlocks once that quiz is done, and shows one artist at a time:
 //   right  I know them          (their genre counts for more)
+//          The point is finding who you HAVE listened to, so after this the well-known
+//          artists like them come up next, and that genre comes up more for a few cards.
 //   left   never heard of them  (they go to the front of your recommendations)
 //   down   I don't like them    (never suggested; two in a genre, with none known there, rules the genre out)
 //   up     flip the card over to an "Artist's Profile" link (their Apple Music or Spotify page)
@@ -8,6 +10,8 @@
 // genres next door and now and then something further out; then from artists similar to
 // the ones you know (Deezer). It keeps moving between genres so it never gets samey.
 // It never runs out on its own; after 50 swipes it reminds you that you can stop.
+// Every swipe is saved as you go (freshfinds-super-v1), so leaving and coming back picks
+// up where you were; I'm done folds them into your saved quiz result.
 
 import { GENRES, NEAR } from './artists.js';
 import { findArtist, related, fans } from './weird.js';
@@ -20,6 +24,7 @@ const MAX_RUN = 2;  // cards in a row from one genre
 const BORED = 3;    // "never heard of them" swipes in a row before we change genre
 const COOL = 6;     // cards before that genre can come back
 const FAR = 90; // pixels of drag that count as a swipe
+const PENDING = 'freshfinds-super-v1'; // this round's swipes, kept until you press I'm done
 const DIRS = { right: 'I know them', left: 'Never heard of them', down: "Don't like them", up: "Artist's profile" };
 
 export function initSuper({ $, say, saved, onDone }) {
@@ -48,6 +53,7 @@ export function initSuper({ $, say, saved, onDone }) {
   let lastGenre = null;
   let run = 0;        // cards in a row from lastGenre
   let lefts = 0;      // "never heard of them" swipes in a row
+  let hot = new Map(); // genre -> cards it stays extra likely, after "I know them"
 
   // ---- Locked until "Who are you?" is done ----
   function refresh() {
@@ -65,20 +71,27 @@ export function initSuper({ $, say, saved, onDone }) {
     panel.hidden = false;
     rules.hidden = false;
     play.hidden = true;
-    say("Super Specific: swipe through artists and I'll zero in on exactly what you like.");
+    const kept = loadPending().length;
+    $('ss-resume').hidden = !kept;
+    $('ss-resume').textContent = kept ? `You have ${kept} swipe${kept === 1 ? '' : 's'} saved from last time. We'll pick up right where you left off.` : '';
+    $('ss-go').textContent = kept ? 'Keep swiping' : 'Start swiping';
+    say(kept
+      ? "Welcome back! I remember every swipe. Let's keep finding who you've actually listened to."
+      : "Super Specific: show me who you've actually listened to, and I'll zero in on exactly what you like.");
     $('ss-go').focus();
   });
 
   $('ss-go').addEventListener('click', () => {
     rules.hidden = true;
     play.hidden = false;
-    answers = [];
+    answers = loadPending();
     history = [];
     undoBtn.disabled = true;
     remind.hidden = true;
     doneBtn.classList.remove('is-ready');
     buildQueue();
-    count.textContent = '0 swiped';
+    count.textContent = `${answers.length} swiped`;
+    remind.hidden = answers.length < REMIND_AT;
     say('Right if you know them, left if they\'re new, down if they\'re not for you. Up flips the card.');
     next();
     play.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -86,8 +99,24 @@ export function initSuper({ $, say, saved, onDone }) {
 
   $('ss-cancel').addEventListener('click', () => {
     close();
-    say('No worries. Those swipes are forgotten, so come back anytime.');
+    const n = answers.length;
+    say(n ? `Saved! I'll remember your ${n} swipe${n === 1 ? '' : 's'} for next time.` : 'No rush. Come back anytime.');
   });
+
+  // ---- Memory: every swipe is saved as you go ----
+  function loadPending() {
+    try {
+      return (JSON.parse(localStorage.getItem(PENDING) || '[]')).map(({ dir, ...artist }) => ({ artist, dir }));
+    } catch {
+      return [];
+    }
+  }
+  function savePending() {
+    try {
+      const list = answers.map(({ artist: { name, genre, id, img, fans: f }, dir }) => ({ name, genre, id, img, fans: f, dir }));
+      localStorage.setItem(PENDING, JSON.stringify(list));
+    } catch { /* full or private */ }
+  }
 
   doneBtn.addEventListener('click', finish);
   undoBtn.addEventListener('click', undo);
@@ -112,6 +141,7 @@ export function initSuper({ $, say, saved, onDone }) {
       ...base.favorites, ...base.known, ...(base.skipped || []), ...(base.unheard || [])
     ].map((a) => squash(a.name)));
     (base.disliked || []).forEach((n) => used.add(squash(n)));
+    answers.forEach((a) => used.add(squash(a.artist.name)));
     const top = base.genres.map(([g]) => g).filter(ok);
     const nearby = top.flatMap((g) => NEAR[g] || []).filter(ok);
     weights = {};
@@ -121,6 +151,7 @@ export function initSuper({ $, say, saved, onDone }) {
     buckets = new Map(Object.keys(weights).map((g) => [g, shuffle(GENRES[g].artists.filter((n) => !used.has(squash(n)))).map((name) => ({ name, genre: g }))]));
     buckets.forEach((list) => list.forEach((a) => used.add(squash(a.name))));
     cool = new Map();
+    hot = new Map();
     lastGenre = null;
     run = 0;
     lefts = 0;
@@ -136,8 +167,10 @@ export function initSuper({ $, say, saved, onDone }) {
     const fresh = (g) => !(g === lastGenre && run >= MAX_RUN);
     const pool = [has.filter((g) => fresh(g) && !cool.has(g)), has.filter(fresh), has].find((t) => t.length);
     if (!pool) return null;
-    let roll = Math.random() * pool.reduce((n, g) => n + weights[g], 0);
-    const g = pool.find((x) => (roll -= weights[x]) < 0) || pool[0];
+    hot.forEach((n, x) => (n <= 1 ? hot.delete(x) : hot.set(x, n - 1)));
+    const w = (x) => weights[x] * (hot.has(x) ? 3 : 1);
+    let roll = Math.random() * pool.reduce((n, x) => n + w(x), 0);
+    const g = pool.find((x) => (roll -= w(x)) < 0) || pool[0];
     run = g === lastGenre ? run + 1 : 1;
     lastGenre = g;
     return buckets.get(g).shift();
@@ -185,6 +218,33 @@ export function initSuper({ $, say, saved, onDone }) {
       }
     })().finally(() => { growing = null; });
     return growing;
+  }
+
+  // You know this one: the best-known artists like them go to the front of that
+  // genre's pile, since you've likely heard those too. That's the point of the game.
+  async function expand(artist) {
+    try {
+      const from = artist.id ? artist : await findArtist(artist.name);
+      if (!from) return;
+      artist.id = from.id;
+      const near = (await related(from))
+        .filter((a) => !used.has(squash(a.name)) && a.nb_fan >= 20000)
+        .sort((a, b) => b.nb_fan - a.nb_fan)
+        .slice(0, 3);
+      near.forEach((a) => used.add(squash(a.name)));
+      buckets.get(artist.genre)?.unshift(...near.map((a) => ({ name: a.name, genre: artist.genre, id: a.id, img: a.picture_big || a.picture_medium, fans: a.nb_fan, via: artist.name })));
+      // Bring the best-known one into the next few cards (not the one already waiting).
+      const pile = buckets.get(artist.genre);
+      if (pile?.length && near.length && answers.length) {
+        if (queue.length > 1) {
+          const bumped = queue.pop();
+          buckets.get(bumped.genre)?.unshift(bumped);
+        }
+        const pal = pile.shift();
+        queue.push(pal);
+        prepare(pal);
+      }
+    } catch { /* no Deezer: the piles carry on as they were */ }
   }
 
   // Photo and fan count, looked up a few cards ahead.
@@ -372,16 +432,26 @@ export function initSuper({ $, say, saved, onDone }) {
     history.push({
       artist: el.artist, dir, queue: [...queue], lastGenre, run, lefts,
       buckets: new Map([...buckets].map(([g, l]) => [g, [...l]])),
-      cool: new Map(cool), reminded: !remind.hidden
+      cool: new Map(cool), hot: new Map(hot), reminded: !remind.hidden
     });
     undoBtn.disabled = false;
     answers.push({ artist: el.artist, dir });
+    savePending();
     lefts = dir === 'left' ? lefts + 1 : 0;
-    el.classList.add('is-gone', `to-${dir}`);
-    el.style.transform = '';
-    setTimeout(() => el.remove(), 600);
     const stamp = el.querySelector(`.ss-stamp[data-dir="${dir}"]`);
     if (stamp) stamp.style.opacity = 1;
+    if (dir === 'down') {
+      history[history.length - 1].shards = shatter(el);
+      el.classList.add('is-gone', 'is-shattered');
+    } else {
+      el.classList.add('is-gone', `to-${dir}`);
+    }
+    el.style.transform = '';
+    setTimeout(() => el.remove(), 600);
+    if (dir === 'right') {
+      hot.set(el.artist.genre, 5); // you know this genre: stay near it for a bit
+      expand(el.artist);
+    }
     count.textContent = `${answers.length} swiped`;
     const lines = {
       right: `${el.artist.name}: noted. More ${el.artist.genre} like that.`,
@@ -406,8 +476,9 @@ export function initSuper({ $, say, saved, onDone }) {
   function undo() {
     const last = history.pop();
     if (!last) return;
-    ({ queue, lastGenre, run, lefts, buckets, cool } = last);
+    ({ queue, lastGenre, run, lefts, buckets, cool, hot } = last);
     answers.pop();
+    savePending();
     undoBtn.disabled = !history.length;
     count.textContent = `${answers.length} swiped`;
     remind.hidden = !last.reminded;
@@ -417,11 +488,20 @@ export function initSuper({ $, say, saved, onDone }) {
     behind = null;
     if (card) { sleep(card); behind = card; }
     card = makeCard(last.artist);
-    card.classList.add(`from-${last.dir}`);
-    deck.append(card);
-    void card.offsetWidth;
-    card.classList.remove(`from-${last.dir}`);
     paint(card, last.artist);
+    if (last.shards) {
+      // The glass flies back together, then the card is whole again.
+      card.classList.add('is-fusing');
+      deck.append(card);
+      const back = card;
+      shatter(back, last.shards, true);
+      setTimeout(() => back.classList.remove('is-fusing'), 560);
+    } else {
+      card.classList.add(`from-${last.dir}`);
+      deck.append(card);
+      void card.offsetWidth;
+      card.classList.remove(`from-${last.dir}`);
+    }
     card.focus({ preventScroll: true });
     say(`Take two: ${last.artist.name}.`);
   }
@@ -447,6 +527,8 @@ export function initSuper({ $, say, saved, onDone }) {
   function finish() {
     const result = merge(base, answers);
     const n = answers.length;
+    try { localStorage.removeItem(PENDING); } catch { /* private */ }
+    answers = [];
     close();
     say(welcome(n));
     if (n) onDone(result, n);
@@ -457,6 +539,74 @@ export function initSuper({ $, say, saved, onDone }) {
   }
 
   return { refresh };
+}
+
+// ---- Glass: the card breaks into shards (or, with back, they fly back together) ----
+// Cuts go out from a point near the middle, and each wedge splits once more along the
+// way, so the pieces look like broken glass. Returns the pieces so Undo can reverse them.
+function shatter(el, given = null, back = false) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return given || [];
+  const face = el.querySelector('.ss-front');
+  const box = el.getBoundingClientRect();
+  const pieces = given || makePieces();
+  // A screen-sized clip so flying pieces never make the page scroll sideways.
+  const clip = document.createElement('div');
+  clip.className = 'ss-glass';
+  const layer = document.createElement('div');
+  layer.className = 'ss-glass-card';
+  clip.append(layer);
+  layer.style.setProperty('--genre', el.style.getPropertyValue('--genre'));
+  Object.assign(layer.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+  pieces.forEach((pc) => {
+    const shard = document.createElement('div');
+    shard.className = 'ss-shard';
+    shard.style.clipPath = `polygon(${pc.pts.map(([x, y]) => `${x}% ${y}%`).join(', ')})`;
+    const copy = face.cloneNode(true);
+    copy.querySelectorAll('.ss-stamp').forEach((st) => { st.style.opacity = st.dataset.dir === 'down' ? 1 : 0; });
+    shard.append(copy);
+    layer.append(shard);
+    const out = `translate(${pc.dx}px, ${pc.dy}px) rotate(${pc.rot}deg) scale(.85)`;
+    const crack = `translate(${pc.dx * 0.06}px, ${pc.dy * 0.06}px)`;
+    const frames = [
+      { transform: 'none', opacity: 1 },
+      { transform: crack, opacity: 1, offset: 0.14 },
+      { transform: out, opacity: 0 }
+    ];
+    shard.animate(back ? frames.slice().reverse() : frames, {
+      duration: back ? 540 : 820,
+      easing: back ? 'cubic-bezier(.3, 0, .2, 1)' : 'cubic-bezier(.2, .55, .35, 1)',
+      fill: 'forwards'
+    });
+  });
+  document.body.append(clip);
+  setTimeout(() => clip.remove(), back ? 600 : 880);
+  return pieces;
+}
+
+function makePieces() {
+  const cx = 42 + Math.random() * 16;
+  const cy = 38 + Math.random() * 16;
+  const slices = 9;
+  const angles = Array.from({ length: slices }, (_, i) => ((i + 0.3 + Math.random() * 0.4) / slices) * Math.PI * 2);
+  const at = (a, r) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  const pieces = [];
+  angles.forEach((a1, i) => {
+    const a2 = angles[(i + 1) % slices] + (i === slices - 1 ? Math.PI * 2 : 0);
+    const mid = (a1 + a2) / 2;
+    const ring = 22 + Math.random() * 18;
+    const inner = [[cx, cy], at(a1, ring), at(mid, ring + 4), at(a2, ring)];
+    const outer = [at(a1, ring), at(a1, 150), at(a2, 150), at(a2, ring), at(mid, ring + 4)];
+    [[inner, 0.6], [outer, 1]].forEach(([pts, far]) => {
+      const dist = (120 + Math.random() * 120) * far;
+      pieces.push({
+        pts,
+        dx: Math.cos(mid) * dist,
+        dy: Math.sin(mid) * dist + 120 + Math.random() * 80, // falls as it flies
+        rot: (Math.random() - 0.5) * 140
+      });
+    });
+  });
+  return pieces;
 }
 
 // The swipes on top of the quiz result, in the same shape buildRecs reads.

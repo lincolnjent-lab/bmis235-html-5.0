@@ -509,7 +509,21 @@ a.back-btn { text-decoration: none; text-align: center; }
 .ss[hidden], .ss-rules[hidden], .ss-play[hidden], .ss-remind[hidden] { display: none; }
 .ss-rule-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ss-rule-list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); }
-.ss-rule-list b { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--accent); color: #000; font-size: 1.1rem; }
+.ss-rule-list b { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--accent); color: #000; }
+/* One arrow drawing, turned to face each way */
+.arrow { width: 18px; height: 18px; display: block; }
+.dir-left .arrow { transform: rotate(180deg); }
+.dir-down .arrow { transform: rotate(90deg); }
+.dir-up .arrow { transform: rotate(-90deg); }
+.ss-resume { margin: 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 16%, transparent); font-size: .88rem; }
+.ss-resume[hidden] { display: none; }
+/* Dislike: the card breaks into glass */
+.ss-card.is-shattered, .ss-card.is-fusing { opacity: 0; transition: none; }
+.ss-glass { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
+.ss-glass-card { position: absolute; }
+.ss-shard { position: absolute; inset: 0; will-change: transform, opacity; }
+.ss-shard .ss-face { box-shadow: none; }
+.ss-shard::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255, 255, 255, .32), transparent 35%, rgba(255, 255, 255, .1) 55%, transparent 70%); }
 .ss-rule-list strong { margin-right: 6px; }
 .ss-note { margin: 0; color: var(--muted); font-size: .85rem; }
 .ss-top { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .9rem; }
@@ -546,7 +560,8 @@ a.back-btn { text-decoration: none; text-align: center; }
 .ss-back-hint { margin: 0; color: var(--muted); font-size: .85rem; }
 .ss-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .ss-buttons button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; background: rgba(255, 255, 255, .04); color: inherit; font-size: .74rem; cursor: pointer; }
-.ss-buttons button b { font-size: 1.2rem; color: var(--accent); }
+.ss-buttons button b { color: var(--accent); }
+.ss-buttons .arrow { width: 20px; height: 20px; }
 .ss-buttons button:hover { background: rgba(255, 255, 255, .09); }
 
 /* Get weird: the artist's fan count under their name */
