@@ -43,3 +43,33 @@ export async function findLink(song, service) {
     return false; // offline or no server: the search link stays
   }
 }
+
+// An artist's own page, for Super Specific's "Artist's Profile" button.
+export function artistLinkNow(artist, service) {
+  const q = encodeURIComponent(artist.name);
+  if (service === 'spotify') return artist.spotifyUrl || `https://open.spotify.com/search/${q}/artists`;
+  return artist.appleUrl ? openInMusicApp(artist.appleUrl) : `https://music.apple.com/us/search?term=${q}`;
+}
+
+export async function findArtistLink(artist, service) {
+  const key = service === 'spotify' ? 'spotifyUrl' : 'appleUrl';
+  if (artist[key]) return false;
+  try {
+    if (service === 'spotify') {
+      const res = await fetch(`/api/spotify?${new URLSearchParams({ artist: artist.name })}`);
+      if (!res.ok) return false;
+      const { url } = await res.json();
+      if (!url) return false;
+      artist.spotifyUrl = url;
+    } else {
+      const { searchApple, squash } = await import('./itunes.js');
+      const results = await searchApple({ term: artist.name, entity: 'musicArtist', limit: '5' });
+      const hit = results.find((r) => squash(r.artistName) === squash(artist.name)) || results[0];
+      if (!hit?.artistLinkUrl) return false;
+      artist.appleUrl = hit.artistLinkUrl.replace('https://itunes.apple.com/', 'https://music.apple.com/').replace(/\?.*$/, '');
+    }
+    return true;
+  } catch {
+    return false; // the search link stays
+  }
+}

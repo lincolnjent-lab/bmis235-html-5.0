@@ -4,6 +4,7 @@
 // GET /api/spotify?title=&artist= finds a song's own Spotify page. It needs a free
 // Spotify developer app: add its keys as the Worker secrets SPOTIFY_CLIENT_ID and
 // SPOTIFY_CLIENT_SECRET. Without them it answers 503 and the page uses a Spotify search.
+// GET /api/spotify?artist= alone finds an artist's Spotify page instead.
 // GET /api/genre?artist= gives an artist's main genre, from the same search, for
 // artists the "Who are you?" quiz doesn't already know.
 
@@ -40,6 +41,26 @@ async function findOnApple(url) {
   return json({ url: link }, 200, { 'cache-control': 'public, max-age=86400' });
 }
 
+// GET /api/spotify?artist= (no title) finds an artist's own Spotify page.
+async function findArtistOnSpotify(url, env) {
+  const artist = (url.searchParams.get('artist') || '').slice(0, 200);
+  if (!artist) return json({ error: 'Send artist.' }, 400);
+  let items = [];
+  try {
+    const token = await spotifyAuth(env);
+    const search = new URL('https://api.spotify.com/v1/search');
+    search.search = new URLSearchParams({ q: artist, type: 'artist', limit: '5', market: 'US' });
+    const res = await fetch(search, { headers: { authorization: `Bearer ${token}` } });
+    if (res.status === 401) spotifyToken = { value: '', until: 0 };
+    if (res.ok) ({ artists: { items = [] } = {} } = await res.json());
+  } catch {
+    // falls back to a Spotify search link
+  }
+  const hit = items.find((a) => clean(a.name) === clean(artist)) || items[0];
+  const link = hit?.external_urls?.spotify || null;
+  return json({ url: link }, 200, link ? { 'cache-control': 'public, max-age=86400' } : { 'cache-control': 'no-store' });
+}
+
 // Spotify's app token (no user sign-in), reused until it runs out.
 let spotifyToken = { value: '', until: 0 };
 async function spotifyAuth(env) {
@@ -60,6 +81,7 @@ async function spotifyAuth(env) {
 
 async function findOnSpotify(url, env) {
   if (!env.SPOTIFY_CLIENT_ID || !env.SPOTIFY_CLIENT_SECRET) return json({ error: 'not_configured' }, 503);
+  if (url.searchParams.has('artist') && !url.searchParams.has('title')) return findArtistOnSpotify(url, env);
   const title = (url.searchParams.get('title') || '').slice(0, 200);
   const artist = (url.searchParams.get('artist') || '').slice(0, 200);
   if (!title || !artist) return json({ error: 'Send title and artist.' }, 400);

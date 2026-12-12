@@ -59,7 +59,7 @@ export function initWho({ $, say, onDone }) {
 
   $('who-start').addEventListener('click', () => {
     panel.hidden = false;
-    $('who-start').hidden = true;
+    $('style-start').hidden = true;
     say('First things first: three artists you love, from three different genres.');
     inputs[0].focus();
   });
@@ -73,7 +73,7 @@ export function initWho({ $, say, onDone }) {
     form.hidden = false;
     pickStep.hidden = true;
     nudge.hidden = true;
-    $('who-start').hidden = false;
+    $('style-start').hidden = false;
     error.hidden = true;
     inputs.forEach((i) => i.classList.remove('is-same'));
   }

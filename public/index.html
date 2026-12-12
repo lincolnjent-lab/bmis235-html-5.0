@@ -141,7 +141,11 @@
     </section>
 
     <section class="style-panel" id="style-panel" aria-label="Know your style" hidden>
-      <button class="who-btn" type="button" id="who-start">WHO ARE YOU?</button>
+      <div class="style-start" id="style-start">
+        <button class="who-btn" type="button" id="who-start">WHO ARE YOU?</button>
+        <button class="who-btn ss-btn" type="button" id="ss-start" disabled>SUPER SPECIFIC</button>
+        <p class="ss-lock" id="ss-lock">Finish WHO ARE YOU? to unlock this one.</p>
+      </div>
       <div class="who" id="who" hidden>
         <div class="who-nudge" id="who-nudge" role="alertdialog" aria-labelledby="who-nudge-text" hidden>
           <p id="who-nudge-text">Wanna improve the quiz? Show us 3 different genres</p>
@@ -173,6 +177,31 @@
           </div>
         </div>
         <button class="who-cancel" type="button" id="who-cancel">Cancel</button>
+      </div>
+      <div class="ss" id="ss" hidden>
+        <div class="ss-rules" id="ss-rules">
+          <h2 class="who-title">How Super Specific works</h2>
+          <ul class="ss-rule-list">
+            <li><b aria-hidden="true">→</b><span><strong>Swipe right</strong> I know them</span></li>
+            <li><b aria-hidden="true">←</b><span><strong>Swipe left</strong> Never heard of them</span></li>
+            <li><b aria-hidden="true">↓</b><span><strong>Swipe down</strong> I don't like them</span></li>
+            <li><b aria-hidden="true">↑</b><span><strong>Swipe up</strong> Flip the card for their profile</span></li>
+          </ul>
+          <p class="ss-note">On a computer, drag the card, use the arrow keys or the buttons. Keep going as long as you like: more swipes, sharper picks.</p>
+          <button class="generate" type="button" id="ss-go">Start swiping</button>
+        </div>
+        <div class="ss-play" id="ss-play" hidden>
+          <div class="ss-top"><span id="ss-count" aria-live="polite">0 swiped</span><button class="btn-solid" type="button" id="ss-done">I'm done</button></div>
+          <p class="ss-remind" id="ss-remind" hidden>25 swipes! You can stop whenever you like.</p>
+          <div class="ss-deck" id="ss-deck"></div>
+          <div class="ss-buttons">
+            <button type="button" data-dir="left"><b aria-hidden="true">←</b>Never heard</button>
+            <button type="button" data-dir="down"><b aria-hidden="true">↓</b>Dislike</button>
+            <button type="button" data-dir="up"><b aria-hidden="true">↑</b>Profile</button>
+            <button type="button" data-dir="right"><b aria-hidden="true">→</b>Know them</button>
+          </div>
+        </div>
+        <button class="who-cancel" type="button" id="ss-cancel">Cancel</button>
       </div>
     </section>
 

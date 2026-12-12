@@ -9,7 +9,7 @@ import { searchApple, squash } from './itunes.js';
 const ARTISTS_PER_GROUP = 6;
 const SONGS_PER_ARTIST = 3;
 
-export async function buildRecs({ favorites, known, skipped = [], genres, disliked = [], questioned = [] }) {
+export async function buildRecs({ favorites, known, skipped = [], genres, disliked = [], questioned = [], unheard = [] }) {
   // No Likey: those artists never come up, and neither does their genre.
   const out = new Set(questioned);
   const allowed = (g) => !out.has(g);
@@ -22,12 +22,15 @@ export async function buildRecs({ favorites, known, skipped = [], genres, dislik
 
   // Artists in a genre you haven't marked as known, closest (in the list) to ones you have.
   // Ones you were shown and skipped come after the rest: you may have passed on them.
+  // Artists swiped left in Super Specific ("never heard of them") come first.
+  const unheardSet = new Set(unheard.map((a) => a.name));
   function candidates(genre) {
-    const names = GENRES[genre].artists;
-    const anchors = knownIn(genre).map((n) => names.indexOf(n)).filter((i) => i >= 0);
+    const list = GENRES[genre].artists;
+    const names = [...list, ...unheard.filter((a) => a.genre === genre && !list.includes(a.name)).map((a) => a.name)];
+    const anchors = knownIn(genre).map((n) => list.indexOf(n)).filter((i) => i >= 0);
     const skippedSet = new Set(skipped.map((a) => a.name));
     const dist = (i) => (anchors.length ? Math.min(...anchors.map((a) => Math.abs(a - i))) : i);
-    return names.map((name, i) => ({ name, genre, d: dist(i) + (skippedSet.has(name) ? 4 : 0) }))
+    return names.map((name, i) => ({ name, genre, d: unheardSet.has(name) ? -1 : dist(i) + (skippedSet.has(name) ? 4 : 0) }))
       .filter((a) => !taken.has(a.name))
       .sort((a, b) => a.d - b.d);
   }
@@ -52,10 +55,12 @@ export async function buildRecs({ favorites, known, skipped = [], genres, dislik
 
   const why = {
     main(a) {
+      if (unheardSet.has(a.name)) return `You'd never heard of them in Super Specific, and they're right in your ${a.genre} lane.`;
       const near = knownIn(a.genre).slice(0, 2);
       return near.length ? `Because you know ${near.join(' and ')}.` : `Right in your ${a.genre} lane.`;
     },
     rare(a) {
+      if (unheardSet.has(a.name)) return `New to you in Super Specific: ${a.genre}, next door to what you love.`;
       const from = top.find((g) => NEAR[g].includes(a.genre)) || top[0];
       return `${a.genre} sits right next to the ${from} you love.`;
     }

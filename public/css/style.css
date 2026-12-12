@@ -496,6 +496,56 @@ a.back-btn { text-decoration: none; text-align: center; }
 .grid.is-loading .card { animation: loading 1s ease-in-out infinite alternate; pointer-events: none; }
 @keyframes loading { to { opacity: .35; } }
 .artist { display: block; color: var(--muted); font-size: .78rem; }
+/* Know your style: the two quiz buttons */
+.style-start { display: flex; flex-direction: column; gap: 10px; }
+.style-start[hidden] { display: none; }
+#ss-start.ss-btn { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.who-btn:disabled { opacity: .38; cursor: not-allowed; transform: none; }
+.ss-lock { margin: 0; text-align: center; color: var(--muted); font-size: .82rem; }
+.ss-lock[hidden] { display: none; }
+
+/* Super Specific: the swipe quiz */
+.ss, .ss-rules, .ss-play { display: flex; flex-direction: column; gap: 14px; }
+.ss[hidden], .ss-rules[hidden], .ss-play[hidden], .ss-remind[hidden] { display: none; }
+.ss-rule-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ss-rule-list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); }
+.ss-rule-list b { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--accent); color: #000; font-size: 1.1rem; }
+.ss-rule-list strong { margin-right: 6px; }
+.ss-note { margin: 0; color: var(--muted); font-size: .85rem; }
+.ss-top { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: .9rem; }
+#ss-done.is-ready { animation: ss-ready 1.4s ease-in-out infinite; }
+@keyframes ss-ready { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent); } }
+.ss-remind { margin: 0; padding: 8px 12px; border-radius: 10px; text-align: center; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text, #fff); font-size: .88rem; }
+.ss-deck { position: relative; height: min(400px, 52vh); width: min(300px, 100%); margin: 0 auto; perspective: 1200px; }
+.ss-empty { margin: auto; padding-top: 40%; text-align: center; color: var(--muted); }
+.ss-card { position: absolute; inset: 0; touch-action: none; user-select: none; cursor: grab; transition: transform .28s ease, opacity .28s ease; outline-offset: 4px; }
+.ss-card.is-dragging { transition: none; cursor: grabbing; }
+.ss-card.is-behind { transform: scale(.94) translateY(14px); opacity: .55; pointer-events: none; }
+.ss-card.is-gone { pointer-events: none; opacity: 0; }
+.ss-card.to-right { transform: translateX(140%) rotate(18deg) !important; }
+.ss-card.to-left { transform: translateX(-140%) rotate(-18deg) !important; }
+.ss-card.to-down { transform: translateY(120%) scale(.9) !important; }
+.ss-flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3, 1.3, .5, 1); }
+.ss-card.is-flipped .ss-flip { transform: rotateX(180deg); }
+.ss-face { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; backface-visibility: hidden; background: #18181b; box-shadow: 0 24px 50px -20px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.ss-photo { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(150deg, var(--genre), #111) center / cover; }
+.ss-initial { font: 800 6rem/1 "Space Grotesk", Inter, sans-serif; color: rgba(255, 255, 255, .35); }
+.ss-photo[style*="url"] .ss-initial { display: none; }
+.ss-info { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 4px; padding: 60px 18px 18px; background: linear-gradient(transparent, rgba(0, 0, 0, .85)); }
+.ss-name { font: 800 1.6rem/1.1 "Space Grotesk", Inter, sans-serif; color: #fff; }
+.ss-meta { color: rgba(255, 255, 255, .75); font-size: .9rem; }
+.ss-stamp { position: absolute; top: 22px; padding: 6px 12px; border: 3px solid; border-radius: 10px; font: 800 1.3rem/1 "Space Grotesk", Inter, sans-serif; font-style: normal; letter-spacing: .05em; opacity: 0; transition: opacity .1s; }
+.ss-stamp[data-dir="right"] { left: 18px; color: #4ade80; transform: rotate(-12deg); }
+.ss-stamp[data-dir="left"] { right: 18px; color: #60a5fa; transform: rotate(12deg); }
+.ss-stamp[data-dir="down"] { left: 50%; top: 40%; color: #f87171; transform: translateX(-50%) rotate(-6deg); }
+.ss-back { transform: rotateX(180deg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; background: linear-gradient(160deg, color-mix(in srgb, var(--genre) 35%, #18181b), #18181b); }
+.ss-profile { display: grid; place-items: center; width: 100%; min-height: 64px; border-radius: 16px; background: var(--accent); color: #000; font: 800 1.3rem/1 "Space Grotesk", Inter, sans-serif; text-decoration: none; }
+.ss-back-hint { margin: 0; color: var(--muted); font-size: .85rem; }
+.ss-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ss-buttons button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; background: rgba(255, 255, 255, .04); color: inherit; font-size: .74rem; cursor: pointer; }
+.ss-buttons button b { font-size: 1.2rem; color: var(--accent); }
+.ss-buttons button:hover { background: rgba(255, 255, 255, .09); }
+
 /* Get weird: the artist's fan count under their name */
 .artist .fans { display: block; margin-top: 2px; color: var(--accent); font-weight: 700; font-size: .72rem; }
 .groups[hidden], .group[hidden] { display: none; }
@@ -697,7 +747,7 @@ footer strong { color: var(--text); }
 .style-panel { display: flex; flex-direction: column; gap: 12px; }
 .style-panel[hidden] { display: none; }
 /* Before the quiz opens, the button is the whole panel: full width, slim */
-:root .style-panel:has(> #who[hidden]) { padding: 0; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root .style-panel:has(> #who[hidden]):has(> #ss[hidden]) { padding: 0; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .generate:disabled { opacity: .45; cursor: not-allowed; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -18,7 +18,7 @@ const MIN_FANS = 10;  // fewer and it's usually an empty or duplicate page
 const shuffle = (list) => list.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 export const fans = (count) => `${count.toLocaleString('en-US')} fan${count === 1 ? '' : 's'}`;
 
-async function findArtist(name) {
+export async function findArtist(name) {
   try {
     const { data = [] } = await deezer('search/artist', { q: name, limit: 5 });
     const want = squash(name);
@@ -28,7 +28,7 @@ async function findArtist(name) {
   }
 }
 
-async function related(artist) {
+export async function related(artist) {
   try {
     const { data = [] } = await deezer(`artist/${artist.id}/related`, { limit: 40 });
     return data;

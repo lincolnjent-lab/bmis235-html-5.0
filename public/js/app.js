@@ -9,6 +9,7 @@ import { initUploadHelp } from './upload-help.js';
 import { initDots } from './dots.js';
 import { buildRecs, coverColor } from './recs.js';
 import { findWeird } from './weird.js';
+import { initSuper } from './super.js';
 
 const $ = (id) => document.getElementById(id);
 const announce = (text) => { $('card-announce').textContent = text; };
@@ -107,7 +108,8 @@ function setMode(mode) {
   $('bubble-taste').hidden = style || weird;
   $('bubble-style').hidden = !style;
   $('bubble-weird').hidden = !weird;
-  if (style && $('who').hidden) $('style-say').textContent = welcome();
+  if (style && $('who').hidden && $('ss').hidden) $('style-say').textContent = welcome();
+  if (style) superQuiz?.refresh();
   if (weird) loadWeird();
   // Code can change the mode too (the quiz, an upload): keep the dial in step.
   const pressed = dialButtons.find((b) => b.getAttribute('aria-pressed') === 'true');
@@ -150,30 +152,37 @@ const boom = initBoombox({
 // Its answers fill the taste box, then real songs from Apple replace the sample cards.
 const QUIZ_KEY = 'freshfinds-quiz-v1';
 
-initWho({
-  $,
-  say: (text) => { $('style-say').textContent = text; },
-  async onDone(result) {
-    setMode('songs'); // back to the home page (Play it safe)
-    mascot.settle();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    showQuizTaste(result);
-    announce(`Got it. ${describeWho(result)} Finding songs for you…`);
-    const grids = document.querySelectorAll('.grid[data-group]');
-    grids.forEach((g) => g.classList.add('is-loading'));
-    try {
-      const recs = await buildRecs(result);
-      await paintCovers(recs);
-      showRecs(recs);
-      announce(`Here are your fresh finds. ${describeWho(result)}`);
-      try { localStorage.setItem(QUIZ_KEY, JSON.stringify({ result, recs })); } catch { /* full or private */ }
-    } catch {
-      $('taste-stats').textContent += " · Couldn't reach Apple's catalog, so these are sample songs";
-    } finally {
-      grids.forEach((g) => g.classList.remove('is-loading'));
-    }
+const savedQuiz = () => { try { return JSON.parse(localStorage.getItem(QUIZ_KEY) || 'null'); } catch { return null; } };
+
+// Both quizzes end here: show the taste, then find real songs for it.
+async function useResult(result, note) {
+  setMode('songs'); // back to the home page (Play it safe)
+  mascot.settle();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showQuizTaste(result);
+  announce(`${note} ${describeWho(result)} Finding songs for you…`);
+  const grids = document.querySelectorAll('#main-groups .grid[data-group]');
+  grids.forEach((g) => g.classList.add('is-loading'));
+  try {
+    const recs = await buildRecs(result);
+    await paintCovers(recs);
+    showRecs(recs);
+    announce(`Here are your fresh finds. ${describeWho(result)}`);
+    try { localStorage.setItem(QUIZ_KEY, JSON.stringify({ result, recs })); } catch { /* full or private */ }
+  } catch {
+    try { localStorage.setItem(QUIZ_KEY, JSON.stringify({ result, recs: savedQuiz()?.recs || null })); } catch { /* full or private */ }
+    $('taste-stats').textContent += " · Couldn't reach Apple's catalog, so these are sample songs";
+  } finally {
+    grids.forEach((g) => g.classList.remove('is-loading'));
+    superQuiz.refresh();
   }
-});
+}
+
+const sayStyle = (text) => { $('style-say').textContent = text; };
+initWho({ $, say: sayStyle, onDone: (result) => useResult(result, 'Got it.') });
+
+// "Super Specific": the swipe quiz, unlocked by "Who are you?".
+const superQuiz = initSuper({ $, say: sayStyle, saved: savedQuiz, onDone: (result, n) => useResult(result, `${n} swipes in.`) });
 
 function showQuizTaste(result) {
   profile = result;
@@ -186,7 +195,7 @@ function showQuizTaste(result) {
     return li;
   }));
   $('taste-summary').textContent = describeWho(result);
-  $('taste-stats').textContent = `From Who are you?: 3 favorites · ${result.known.length} artists you know · ${result.genres.length} genres`;
+  $('taste-stats').textContent = `From Who are you?: 3 favorites · ${result.known.length} artists you know · ${result.genres.length} genres${result.swipes ? ` · ${result.swipes} swipes` : ''}`;
   $('taste-label').textContent = 'Your taste, from Who are you?';
   $('taste-empty').hidden = true;
   $('taste-full').hidden = false;
@@ -259,10 +268,8 @@ document.addEventListener('song-focus', ({ detail: song }) => {
 // Coming back later: show the last quiz's taste and songs.
 try {
   const saved = JSON.parse(localStorage.getItem(QUIZ_KEY) || 'null');
-  if (saved?.result && saved?.recs) {
-    showQuizTaste(saved.result);
-    showRecs(saved.recs);
-  }
+  if (saved?.result) showQuizTaste(saved.result);
+  if (saved?.recs) showRecs(saved.recs);
 } catch { /* nothing saved */ }
 document.querySelectorAll('[data-soon]').forEach((btn) => {
   btn.addEventListener('click', () => alert('Coming soon: recommendations are the next step.'));
