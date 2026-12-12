@@ -4,17 +4,21 @@
 //   left   never heard of them  (they go to the front of your recommendations)
 //   down   I don't like them    (never suggested; two in a genre, with none known there, rules the genre out)
 //   up     flip the card over to an "Artist's Profile" link (their Apple Music or Spotify page)
-// It starts with the artists from your genres that the first quiz didn't show, then goes
-// deeper: artists similar to the ones you know (from Deezer), which narrows in on your niche.
-// It never runs out on its own; after 25 swipes it reminds you that you can stop.
+// Artists come from your genres first (ones the first quiz didn't show), mixed with the
+// genres next door and now and then something further out; then from artists similar to
+// the ones you know (Deezer). It keeps moving between genres so it never gets samey.
+// It never runs out on its own; after 50 swipes it reminds you that you can stop.
 
-import { GENRES } from './artists.js';
+import { GENRES, NEAR } from './artists.js';
 import { findArtist, related, fans } from './weird.js';
 import { squash } from './itunes.js';
 import { getService, onServiceChange } from './service.js';
 import { artistLinkNow, findArtistLink } from './links.js';
 
-const REMIND_AT = 25;
+const REMIND_AT = 50;
+const MAX_RUN = 2;  // cards in a row from one genre
+const BORED = 3;    // "never heard of them" swipes in a row before we change genre
+const COOL = 6;     // cards before that genre can come back
 const FAR = 90; // pixels of drag that count as a swipe
 const DIRS = { right: 'I know them', left: 'Never heard of them', down: "Don't like them", up: "Artist's profile" };
 
@@ -30,11 +34,17 @@ export function initSuper({ $, say, saved, onDone }) {
   const doneBtn = $('ss-done');
 
   let base = null;    // the saved quiz result we're sharpening
-  let queue = [];     // artists still to show
+  let queue = [];     // the next few cards
   let used = new Set();
   let answers = [];   // { artist, dir }
   let growing = null; // a Deezer lookup for more artists, while one runs
   let card = null;    // the card on top
+  let buckets = new Map(); // genre -> artists still to show
+  let weights = {};   // how often each genre comes up
+  let cool = new Map(); // genre -> cards until it can come back
+  let lastGenre = null;
+  let run = 0;        // cards in a row from lastGenre
+  let lefts = 0;      // "never heard of them" swipes in a row
 
   // ---- Locked until "Who are you?" is done ----
   function refresh() {
@@ -84,41 +94,87 @@ export function initSuper({ $, say, saved, onDone }) {
   }
 
   // ---- Who shows up ----
-  // Your genres, best first; your top genre comes up twice as often.
+  // Each genre has its own pile. Every card, a genre is drawn at random: your genres
+  // most often, the ones next to them sometimes, the rest now and then. No more than
+  // MAX_RUN cards in a row from one genre, and after BORED "never heard of them" swipes
+  // in a row that genre takes a break for COOL cards.
   function buildQueue() {
     const out = new Set(base.questioned || []);
+    const ok = (g) => GENRES[g] && !out.has(g);
     used = new Set([
       ...base.favorites, ...base.known, ...(base.skipped || []), ...(base.unheard || [])
     ].map((a) => squash(a.name)));
     (base.disliked || []).forEach((n) => used.add(squash(n)));
-    const genres = base.genres.map(([g]) => g).filter((g) => GENRES[g] && !out.has(g)).slice(0, 4);
-    const lists = genres.map((g) => GENRES[g].artists.filter((n) => !used.has(squash(n))).map((name) => ({ name, genre: g })));
+    const top = base.genres.map(([g]) => g).filter(ok);
+    const nearby = top.flatMap((g) => NEAR[g] || []).filter(ok);
+    weights = {};
+    Object.keys(GENRES).filter(ok).forEach((g) => { weights[g] = 1; });
+    nearby.forEach((g) => { weights[g] = 2; });
+    top.slice(0, 4).forEach((g) => { weights[g] = 6; });
+    buckets = new Map(Object.keys(weights).map((g) => [g, shuffle(GENRES[g].artists.filter((n) => !used.has(squash(n)))).map((name) => ({ name, genre: g }))]));
+    buckets.forEach((list) => list.forEach((a) => used.add(squash(a.name))));
+    cool = new Map();
+    lastGenre = null;
+    run = 0;
+    lefts = 0;
     queue = [];
-    for (let round = 0; lists.some((l) => l.length); round++) {
-      lists.forEach((l, i) => {
-        const take = i === 0 ? 2 : 1;
-        for (let k = 0; k < take && l.length; k++) queue.push(l.shift());
-      });
-    }
-    queue.forEach((a) => used.add(squash(a.name)));
+    fill();
   }
 
-  // When the list runs low, add artists similar to the ones you know.
+  const left = () => [...buckets.values()].reduce((n, l) => n + l.length, 0);
+
+  function draw() {
+    cool.forEach((n, g) => (n <= 1 ? cool.delete(g) : cool.set(g, n - 1)));
+    const has = [...buckets].filter(([, l]) => l.length).map(([g]) => g);
+    const fresh = (g) => !(g === lastGenre && run >= MAX_RUN);
+    const pool = [has.filter((g) => fresh(g) && !cool.has(g)), has.filter(fresh), has].find((t) => t.length);
+    if (!pool) return null;
+    let roll = Math.random() * pool.reduce((n, g) => n + weights[g], 0);
+    const g = pool.find((x) => (roll -= weights[x]) < 0) || pool[0];
+    run = g === lastGenre ? run + 1 : 1;
+    lastGenre = g;
+    return buckets.get(g).shift();
+  }
+
+  // The next few cards, picked ahead so their photos can load.
+  function fill() {
+    while (queue.length < 3) {
+      const a = draw();
+      if (!a) break;
+      queue.push(a);
+    }
+  }
+
+  // Too many new names in a row: give that genre a rest and move on.
+  function moveOn(genre) {
+    cool.set(genre, COOL);
+    const back = queue.filter((a) => a.genre === genre);
+    buckets.get(genre)?.unshift(...back);
+    queue = queue.filter((a) => a.genre !== genre);
+    lastGenre = genre;
+    run = MAX_RUN;
+    fill();
+  }
+
+  // When the piles run low, add artists similar to ones you know, spread over genres.
   function grow() {
     if (growing) return growing;
     const knownNow = answers.filter((a) => a.dir === 'right').map((a) => a.artist).reverse();
-    const seeds = [...knownNow, ...base.favorites, ...base.known.slice().reverse()].slice(0, 6);
+    const seeds = [...knownNow, ...base.favorites, ...base.known.slice().reverse()].filter((a) => weights[a.genre]);
     growing = (async () => {
+      const done = new Set();
       for (const seed of seeds) {
+        if (done.size >= 2) break;
+        if (done.has(seed.genre) || (buckets.get(seed.genre)?.length || 0) >= 4) continue;
         const from = seed.id ? seed : await findArtist(seed.name);
         if (!from) continue;
         seed.id = from.id;
         const near = (await related(from)).filter((a) => !used.has(squash(a.name)));
-        near.slice(0, 8).forEach((a) => {
+        near.slice(0, 6).forEach((a) => {
           used.add(squash(a.name));
-          queue.push({ name: a.name, genre: seed.genre, id: a.id, img: a.picture_big || a.picture_medium, fans: a.nb_fan, via: seed.name });
+          buckets.get(seed.genre).push({ name: a.name, genre: seed.genre, id: a.id, img: a.picture_big || a.picture_medium, fans: a.nb_fan, via: seed.name });
         });
-        if (near.length) break;
+        if (near.length) done.add(seed.genre);
       }
     })().finally(() => { growing = null; });
     return growing;
@@ -137,11 +193,13 @@ export function initSuper({ $, say, saved, onDone }) {
   }
 
   async function next() {
-    if (queue.length < 5) {
+    fill();
+    if (left() < 10) {
       const more = grow();
       if (!queue.length) {
         deck.replaceChildren(Object.assign(document.createElement('p'), { className: 'ss-empty', textContent: 'Finding more artists…' }));
         await more;
+        fill();
       }
     }
     if (!queue.length) {
@@ -151,7 +209,8 @@ export function initSuper({ $, say, saved, onDone }) {
       return;
     }
     const artist = queue.shift();
-    queue.slice(0, 3).forEach(prepare);
+    fill();
+    queue.forEach(prepare);
     card = makeCard(artist);
     const behind = queue[0] ? makeCard(queue[0], true) : null;
     deck.replaceChildren(...[behind, card].filter(Boolean));
@@ -268,6 +327,7 @@ export function initSuper({ $, say, saved, onDone }) {
       return;
     }
     answers.push({ artist: el.artist, dir });
+    lefts = dir === 'left' ? lefts + 1 : 0;
     el.classList.add('is-gone', `to-${dir}`);
     el.style.transform = '';
     const stamp = el.querySelector(`.ss-stamp[data-dir="${dir}"]`);
@@ -279,6 +339,11 @@ export function initSuper({ $, say, saved, onDone }) {
       down: `Okay, no ${el.artist.name}. Ever.`
     };
     say(lines[dir]);
+    if (lefts >= BORED) {
+      lefts = 0;
+      moveOn(el.artist.genre);
+      say(`Lots of new names in ${el.artist.genre}. Let's switch it up.`);
+    }
     if (answers.length === REMIND_AT) {
       remind.hidden = false;
       doneBtn.classList.add('is-ready');
@@ -344,4 +409,8 @@ export function merge(base, answers) {
     genres: genres.length ? genres : base.genres,
     swipes: (base.swipes || 0) + answers.length
   };
+}
+
+function shuffle(list) {
+  return list.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 }
