@@ -9,13 +9,16 @@ import { searchApple, squash } from './itunes.js';
 const ARTISTS_PER_GROUP = 6;
 const SONGS_PER_ARTIST = 3;
 
-export async function buildRecs({ favorites, known, skipped = [], genres }) {
+export async function buildRecs({ favorites, known, skipped = [], genres, disliked = [], questioned = [] }) {
+  // No Likey: those artists never come up, and neither does their genre.
+  const out = new Set(questioned);
+  const allowed = (g) => !out.has(g);
   const knownNames = new Set([...favorites, ...known].map((a) => a.name));
   const knownIn = (g) => [...favorites, ...known].filter((a) => a.genre === g).map((a) => a.name);
-  const order = genres.map(([g]) => g).filter((g) => GENRES[g]);
-  if (!order.length) order.push('Pop', 'Indie');
+  const order = genres.map(([g]) => g).filter((g) => GENRES[g] && allowed(g));
+  if (!order.length) order.push(...['Pop', 'Indie', 'Hip-Hop', 'Rock'].filter(allowed).slice(0, 2));
   const top = order.slice(0, 2);
-  const taken = new Set(knownNames);
+  const taken = new Set([...knownNames, ...disliked]);
 
   // Artists in a genre you haven't marked as known, closest (in the list) to ones you have.
   // Ones you were shown and skipped come after the rest: you may have passed on them.
@@ -41,9 +44,9 @@ export async function buildRecs({ favorites, known, skipped = [], genres }) {
   }
 
   const mainArtists = pickFrom(top, ARTISTS_PER_GROUP);
-  const rareGenres = [...new Set([...order.slice(2), ...top.flatMap((g) => NEAR[g])])].filter((g) => !top.includes(g)).slice(0, 3);
+  const rareGenres = [...new Set([...order.slice(2), ...top.flatMap((g) => NEAR[g])])].filter((g) => !top.includes(g) && allowed(g)).slice(0, 3);
   const rareArtists = pickFrom(rareGenres, ARTISTS_PER_GROUP);
-  const farGenres = Object.keys(GENRES).filter((g) => !top.includes(g) && !rareGenres.includes(g));
+  const farGenres = Object.keys(GENRES).filter((g) => !top.includes(g) && !rareGenres.includes(g) && allowed(g));
   const rarestGenre = rareGenres.flatMap((g) => NEAR[g]).find((g) => farGenres.includes(g)) || farGenres[0];
   const rarestArtists = pickFrom([rarestGenre], 3);
 

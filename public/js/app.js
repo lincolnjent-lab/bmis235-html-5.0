@@ -169,7 +169,8 @@ initWho({
 function showQuizTaste(result) {
   profile = result;
   errorBox.hidden = true;
-  const names = [...result.favorites.map((f) => f.name), ...result.known.map((k) => k.name)];
+  const out = new Set(result.questioned || []);
+  const names = [...result.favorites.map((f) => f.name), ...result.known.filter((k) => !out.has(k.genre)).map((k) => k.name)];
   $('artist-chips').replaceChildren(...names.slice(0, 6).map((name) => {
     const li = document.createElement('li');
     li.textContent = name;

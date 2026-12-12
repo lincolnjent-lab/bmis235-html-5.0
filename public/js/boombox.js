@@ -1,4 +1,5 @@
 import { setBaseAccent } from './accent.js';
+import { preview, forget } from './player.js';
 
 // The rarest find: a dusty boombox that takes 4 clicks to clean off.
 // Each click shakes it and blows away a layer of dust; the 4th reveals the song
@@ -17,10 +18,11 @@ export function initBoombox({ boombox, song, $, announce }) {
     else audio.pause();
   };
   function load(s) {
-    audio?.pause();
-    audio = s.preview ? new Audio(s.preview) : null;
+    forget(audio);
+    audio = s.preview ? preview(s.preview) : null;
     if (audio) {
-      audio.volume = 0.7;
+      // Paused by another preview starting, or finished: the reels stop.
+      audio.addEventListener('pause', () => boombox.classList.remove('is-playing'));
       audio.addEventListener('ended', () => boombox.classList.remove('is-playing'));
     }
   }

@@ -1,16 +1,18 @@
 import { setAccent } from './accent.js';
 import { POOL } from './songs.js';
 import { getService, serviceText, onServiceChange } from './service.js';
+import { preview, forget } from './player.js';
 
-// Song cards: click to flip toward the side you clicked. "Open in …" works on one press;
+// Song cards: click to flip toward the side you clicked. Real songs have a play button
+// in the middle of the cover for their 30-second preview. "Open in …" works on one press;
 // the other two buttons only fire on the third press, and a little bar fills up with each press.
 //   Open in Apple    opens the song in Apple Music (or an Apple Music search if it isn't found);
 //                    in Spotify mode it's "Open in Spotify" and opens a Spotify search for the song
 //   Already heard it swaps in another song by the same (familiar) artist
-//   VERY familiar    rejects the song and swaps in one by a different artist
+//   Something Else   rejects the artist and swaps in a song by a different artist
 
 const STORE = 'freshfinds-feedback-v2';
-const PRESSES = 3; // for Already heard it and VERY familiar
+const PRESSES = 3; // for Already heard it and Something Else
 const state = Object.assign({ heard: [], rejected: [] }, JSON.parse(localStorage.getItem(STORE) || '{}'));
 const save = () => localStorage.setItem(STORE, JSON.stringify(state));
 const keyOf = (s) => `${s.artist}|${s.title}`.toLowerCase();
@@ -47,6 +49,7 @@ function makeCard(first, pool, announce) {
   card.innerHTML = `
     <div class="flip">
       <button class="face front" type="button"><span class="art"></span><span class="title"></span><span class="artist"></span></button>
+      <div class="play-zone"><button class="play" type="button" hidden><span class="play-icon" aria-hidden="true"></span></button></div>
       <div class="face back" inert>
         <button class="flip-back" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
@@ -55,7 +58,7 @@ function makeCard(first, pool, announce) {
         <div class="back-actions">
           ${action('apple', serviceText('open'))}
           ${action('heard', 'Already heard it')}
-          ${action('familiar', 'VERY familiar')}
+          ${action('familiar', 'Something Else')}
         </div>
       </div>
     </div>`;
@@ -64,6 +67,9 @@ function makeCard(first, pool, announce) {
   const back = card.querySelector('.back');
   let song = first;
   let angle = 0;
+  const play = card.querySelector('.play');
+  let audio = null;
+  const playing = (on) => card.classList.toggle('is-playing', on);
 
   function show(s) {
     song = s;
@@ -77,14 +83,33 @@ function makeCard(first, pool, announce) {
     why.hidden = !s.why;
     front.setAttribute('aria-label', `${s.title} by ${s.artist}. Flip for options.`);
     card.querySelector('.flip-back').setAttribute('aria-label', `Flip ${s.title} back over`);
+    // A new song stops the old one's preview.
+    forget(audio);
+    audio = null;
+    playing(false);
+    play.hidden = !s.preview;
+    card.classList.toggle('has-preview', Boolean(s.preview));
+    play.setAttribute('aria-label', `Play a preview of ${s.title}`);
   }
   show(first);
+
+  play.addEventListener('click', () => {
+    if (!audio) {
+      audio = preview(song.preview);
+      audio.addEventListener('play', () => { playing(true); play.setAttribute('aria-label', `Pause ${song.title}`); });
+      audio.addEventListener('pause', () => { playing(false); play.setAttribute('aria-label', `Play a preview of ${song.title}`); });
+      audio.addEventListener('ended', () => playing(false));
+    }
+    if (audio.paused) audio.play().catch(() => playing(false));
+    else audio.pause();
+  });
 
   const isFlipped = () => Math.abs(angle / 180) % 2 === 1;
   function turn(toLeft) {
     angle += toLeft ? -180 : 180;
     flip.style.setProperty('--turn', `${angle}deg`);
     front.inert = isFlipped();
+    play.inert = isFlipped();
     back.inert = !isFlipped();
     (isFlipped() ? back.querySelector('.back-btn') : front).focus({ preventScroll: true });
   }

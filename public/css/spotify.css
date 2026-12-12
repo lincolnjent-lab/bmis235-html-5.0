@@ -99,3 +99,6 @@
   .guy.is-changing .form-record, .guy.is-changing .form-cassette, .guy.is-changing .g-arm, .is-swapping-service main { animation: none; }
 }
 :root[data-service="spotify"] .who-btn { border-radius: 999px; }
+/* Real songs have their own play button, so the decorative one goes. */
+:root[data-service="spotify"] .card.has-preview .front .art::after { display: none; }
+:root[data-service="spotify"] .play { background: #1ed760; color: #000; }

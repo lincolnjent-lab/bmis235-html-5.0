@@ -3,6 +3,9 @@
 //    suggests swapping one out (you can keep going anyway).
 // 2. Four artists show up. Click the ones you've listened to: each one clicked is
 //    replaced by a similar artist. After 15 clicks you can finish; at 25 it finishes itself.
+//    None of these: four new artists, reshuffled across your genres.
+//    No Likey: the artists start to shiver; click one and it shatters. That artist
+//    is gone from your songs, and their whole genre is out of the quiz and the picks.
 import { GENRES, NEAR, ALL_ARTISTS, findArtist, genreFromApple } from './artists.js';
 import { searchApple, squash } from './itunes.js';
 import { setAccent } from './accent.js';
@@ -34,6 +37,10 @@ export function initWho({ $, say, onDone }) {
   let used = new Set(); // names shown or typed, so nothing repeats
   let weights = {};
   let finished = false;
+  let disliked = []; // artist names
+  let questioned = new Set(); // genres ruled out with No Likey
+  let shuffles = 0;
+  const noLikey = $('who-nolikey');
 
   $('who-start').addEventListener('click', () => {
     panel.hidden = false;
@@ -105,6 +112,10 @@ export function initWho({ $, say, onDone }) {
     seen = [];
     weights = {};
     finished = false;
+    disliked = [];
+    questioned = new Set();
+    shuffles = 0;
+    setNoLikey(false);
     used = new Set(favorites.map((f) => f.name.toLowerCase()));
     favorites.forEach((f) => { if (f.genre) weights[f.genre] = (weights[f.genre] || 0) + 3; });
     startPicking();
@@ -129,13 +140,29 @@ export function initWho({ $, say, onDone }) {
     return { name: typed, genre: null };
   }
 
+  // Your genres first, then the ones next to them, then everything else;
+  // never a genre you've ruled out with No Likey.
+  function genreOrder() {
+    let mine = [...new Set(favorites.map((f) => f.genre).filter(Boolean))];
+    if (!mine.length) mine = ['Pop', 'Hip-Hop', 'Indie'];
+    const order = [...new Set([...mine, ...mine.flatMap((g) => NEAR[g]), ...Object.keys(GENRES)])];
+    const ok = order.filter((g) => !questioned.has(g));
+    return ok.length ? ok : order;
+  }
+  // The first unused artist from any of these genres, in order.
+  const firstFrom = (genres) => {
+    for (const g of genres) {
+      const a = nearest(g);
+      if (a) return a;
+    }
+    return null;
+  };
+
   function startPicking() {
     form.hidden = true;
     pickStep.hidden = false;
     // Spread the four over your genres and the genres closest to them.
-    let mine = [...new Set(favorites.map((f) => f.genre).filter(Boolean))];
-    if (!mine.length) mine = ['Pop', 'Hip-Hop', 'Indie'];
-    const order = [...mine, ...mine.flatMap((g) => NEAR[g]).filter((g) => !mine.includes(g))];
+    const order = genreOrder().slice(0, 6);
     const picks = [];
     for (let i = 0; picks.length < SLOTS && i < 40; i++) {
       const genre = order[i % order.length];
@@ -166,7 +193,11 @@ export function initWho({ $, say, onDone }) {
   }
 
   function similar(artist) {
-    return nearest(artist.genre, artist.name) || NEAR[artist.genre].map((g) => nearest(g)).find(Boolean);
+    if (!questioned.has(artist.genre)) {
+      const a = nearest(artist.genre, artist.name);
+      if (a) return a;
+    }
+    return firstFrom([...NEAR[artist.genre].filter((g) => !questioned.has(g)), ...genreOrder()]);
   }
 
   function tile(artist) {
@@ -176,7 +207,7 @@ export function initWho({ $, say, onDone }) {
     btn.className = 'who-artist';
     fill(btn, artist);
     btn.addEventListener('mouseenter', () => setAccent(GENRES[btn.dataset.genre].color));
-    btn.addEventListener('click', () => listened(btn));
+    btn.addEventListener('click', () => (pickStep.classList.contains('is-nolikey') ? shatter(btn) : listened(btn)));
     li.append(btn);
     return li;
   }
@@ -211,13 +242,81 @@ export function initWho({ $, say, onDone }) {
     btn.classList.add('is-new');
   }
 
-  // None of these: new faces in every spot, without counting a click.
+  // None of these: four brand-new artists, without counting a click. The genres are
+  // reshuffled too, so every spot gets a different face and color.
   $('who-shuffle').addEventListener('click', () => {
-    grid.querySelectorAll('.who-artist').forEach((btn) => {
-      const genres = [btn.dataset.genre, ...NEAR[btn.dataset.genre]];
-      swap(btn, genres.map((g) => nearest(g)).find(Boolean));
+    setNoLikey(false);
+    shuffles += 1;
+    const order = genreOrder();
+    const start = (shuffles * 2) % Math.min(order.length, 6);
+    const genres = [...order.slice(start, 6), ...order.slice(0, start), ...order.slice(6)];
+    const onScreen = new Set([...grid.querySelectorAll('.who-artist')].map((b) => b.dataset.genre));
+    // Prefer genres that aren't already in the spots, then any.
+    const fresh = [...genres.filter((g) => !onScreen.has(g)), ...genres];
+    [...grid.querySelectorAll('.who-artist')].forEach((btn, i) => {
+      const pick = firstFrom([fresh[i % fresh.length], ...fresh]);
+      setTimeout(() => swap(btn, pick), i * 70);
     });
+    say('Fresh batch. Any of these?');
   });
+
+  // No Likey: the artists shiver until you pick the one you don't like (or press it again).
+  function setNoLikey(on) {
+    pickStep.classList.toggle('is-nolikey', on);
+    noLikey.setAttribute('aria-pressed', String(on));
+    noLikey.textContent = on ? 'Never mind' : 'No Likey';
+    grid.querySelectorAll('.who-artist').forEach((b, i) => {
+      b.style.setProperty('--shiver-delay', `${-i * 0.09}s`);
+      b.setAttribute('aria-label', on ? `Shatter ${b.dataset.name}` : b.dataset.name);
+    });
+  }
+  noLikey.addEventListener('click', () => {
+    const on = !pickStep.classList.contains('is-nolikey');
+    setNoLikey(on);
+    say(on ? "Who don't you like? Click them." : "Click the artists you've listened to.");
+  });
+
+  function shatter(btn) {
+    const artist = { name: btn.dataset.name, genre: btn.dataset.genre };
+    setNoLikey(false);
+    disliked.push(artist.name);
+    questioned.add(artist.genre);
+    delete weights[artist.genre];
+    say(`No more ${artist.name}, and I'm done with ${artist.genre} altogether.`);
+    breakApart(btn);
+    // Any other artist from that genre on screen goes too, quietly.
+    grid.querySelectorAll('.who-artist').forEach((b) => {
+      if (b !== btn && b.dataset.genre === artist.genre) swap(b, firstFrom(genreOrder()));
+    });
+    setTimeout(() => swap(btn, firstFrom(genreOrder())), 650);
+  }
+
+  // Splits the tile's circle into shards that fly apart.
+  function breakApart(btn) {
+    const face = btn.querySelector('.who-face');
+    const r = face.getBoundingClientRect();
+    const layer = document.createElement('div');
+    layer.className = 'shards';
+    Object.assign(layer.style, { left: `${r.left + window.scrollX}px`, top: `${r.top + window.scrollY}px`, width: `${r.width}px`, height: `${r.height}px` });
+    layer.style.setProperty('--song', btn.style.getPropertyValue('--song'));
+    const cuts = 8;
+    for (let i = 0; i < cuts; i++) {
+      const a1 = (i / cuts) * Math.PI * 2;
+      const a2 = ((i + 1) / cuts) * Math.PI * 2;
+      const pt = (a) => `${50 + 72 * Math.cos(a)}% ${50 + 72 * Math.sin(a)}%`;
+      const shard = document.createElement('i');
+      shard.style.clipPath = `polygon(50% 50%, ${pt(a1)}, ${pt(a2)})`;
+      const mid = (a1 + a2) / 2;
+      const dist = 50 + Math.random() * 60;
+      shard.style.setProperty('--dx', `${Math.cos(mid) * dist}px`);
+      shard.style.setProperty('--dy', `${Math.sin(mid) * dist + 30}px`);
+      shard.style.setProperty('--rot', `${(Math.random() - 0.5) * 200}deg`);
+      layer.append(shard);
+    }
+    document.body.append(layer);
+    btn.classList.add('is-shattered');
+    setTimeout(() => { layer.remove(); btn.classList.remove('is-shattered'); }, 700);
+  }
 
   done.addEventListener('click', finish);
 
@@ -242,14 +341,14 @@ export function initWho({ $, say, onDone }) {
     say('Got it. I know who you are now.');
     grid.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     done.disabled = true;
-    const genres = Object.entries(weights).sort((a, b) => b[1] - a[1]);
+    const genres = Object.entries(weights).filter(([g]) => !questioned.has(g)).sort((a, b) => b[1] - a[1]);
     const knownNames = new Set([...favorites, ...known].map((a) => a.name));
-    const skipped = seen.filter((a) => !knownNames.has(a.name));
+    const skipped = seen.filter((a) => !knownNames.has(a.name) && !disliked.includes(a.name));
     setTimeout(() => {
       close();
       done.disabled = false;
       say('Show me some album covers you love.');
-      onDone({ favorites, known, skipped, genres });
+      onDone({ favorites, known, skipped, genres, disliked, questioned: [...questioned] });
     }, 900);
   }
 }
