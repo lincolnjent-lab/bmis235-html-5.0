@@ -199,6 +199,13 @@ function showRecs(recs) {
   if (recs.rarest) boom.setSong(recs.rarest);
 }
 
+// Hover, focus or play a song and the guide says why it was picked.
+document.addEventListener('song-focus', ({ detail: song }) => {
+  const line = $('taste-why');
+  line.textContent = `${song.title}: ${song.why}`;
+  line.hidden = false;
+});
+
 // Coming back later: show the last quiz's taste and songs.
 try {
   const saved = JSON.parse(localStorage.getItem(QUIZ_KEY) || 'null');

@@ -6,6 +6,8 @@
 //    None of these: four new artists, reshuffled across your genres.
 //    No Likey: the artists start to shiver; click one and it shatters. That artist
 //    is gone from your songs, and their whole genre is out of the quiz and the picks.
+//    Undo: plays the last step backwards (a click, a reshuffle or a shatter, whose
+//    shards fly back together), as many steps as you like.
 import { GENRES, NEAR, ALL_ARTISTS, findArtist, genreFromApple } from './artists.js';
 import { searchApple, squash } from './itunes.js';
 import { setAccent } from './accent.js';
@@ -41,6 +43,10 @@ export function initWho({ $, say, onDone }) {
   let questioned = new Set(); // genres ruled out with No Likey
   let shuffles = 0;
   const noLikey = $('who-nolikey');
+  const undoBtn = $('who-undo');
+  let history = []; // snapshots taken before each step
+  let timers = []; // delayed swaps still to come, cancelled by Undo
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
   $('who-start').addEventListener('click', () => {
     panel.hidden = false;
@@ -115,6 +121,8 @@ export function initWho({ $, say, onDone }) {
     disliked = [];
     questioned = new Set();
     shuffles = 0;
+    history = [];
+    undoBtn.disabled = true;
     setNoLikey(false);
     used = new Set(favorites.map((f) => f.name.toLowerCase()));
     favorites.forEach((f) => { if (f.genre) weights[f.genre] = (weights[f.genre] || 0) + 3; });
@@ -224,8 +232,27 @@ export function initWho({ $, say, onDone }) {
     btn.querySelector('.artist').textContent = artist.genre;
   }
 
+  const tilesNow = () => [...grid.querySelectorAll('.who-artist')].map((b) => ({ name: b.dataset.name, genre: b.dataset.genre }));
+  function snapshot(kind, extra = {}) {
+    history.push({
+      kind,
+      known: [...known],
+      seen: [...seen],
+      used: new Set(used),
+      weights: { ...weights },
+      disliked: [...disliked],
+      questioned: new Set(questioned),
+      shuffles,
+      tiles: tilesNow(),
+      ...extra
+    });
+    undoBtn.disabled = false;
+    return history[history.length - 1];
+  }
+
   function listened(btn) {
     if (finished) return;
+    snapshot('click');
     const artist = { name: btn.dataset.name, genre: btn.dataset.genre };
     known.push(artist);
     weights[artist.genre] = (weights[artist.genre] || 0) + 1;
@@ -246,6 +273,7 @@ export function initWho({ $, say, onDone }) {
   // reshuffled too, so every spot gets a different face and color.
   $('who-shuffle').addEventListener('click', () => {
     setNoLikey(false);
+    snapshot('shuffle');
     shuffles += 1;
     const order = genreOrder();
     const start = (shuffles * 2) % Math.min(order.length, 6);
@@ -255,7 +283,7 @@ export function initWho({ $, say, onDone }) {
     const fresh = [...genres.filter((g) => !onScreen.has(g)), ...genres];
     [...grid.querySelectorAll('.who-artist')].forEach((btn, i) => {
       const pick = firstFrom([fresh[i % fresh.length], ...fresh]);
-      setTimeout(() => swap(btn, pick), i * 70);
+      later(() => swap(btn, pick), i * 70);
     });
     say('Fresh batch. Any of these?');
   });
@@ -278,44 +306,118 @@ export function initWho({ $, say, onDone }) {
 
   function shatter(btn) {
     const artist = { name: btn.dataset.name, genre: btn.dataset.genre };
+    const snap = snapshot('shatter', { index: [...grid.querySelectorAll('.who-artist')].indexOf(btn) });
     setNoLikey(false);
     disliked.push(artist.name);
     questioned.add(artist.genre);
     delete weights[artist.genre];
     say(`No more ${artist.name}, and I'm done with ${artist.genre} altogether.`);
-    breakApart(btn);
+    snap.shards = breakApart(btn);
     // Any other artist from that genre on screen goes too, quietly.
     grid.querySelectorAll('.who-artist').forEach((b) => {
       if (b !== btn && b.dataset.genre === artist.genre) swap(b, firstFrom(genreOrder()));
     });
-    setTimeout(() => swap(btn, firstFrom(genreOrder())), 650);
+    later(() => swap(btn, firstFrom(genreOrder())), 650);
   }
 
-  // Splits the tile's circle into shards that fly apart.
-  function breakApart(btn) {
+  // Undo: put everything back as it was before the last step, and play it in reverse.
+  undoBtn.addEventListener('click', () => {
+    const snap = history.pop();
+    undoBtn.disabled = !history.length;
+    if (!snap || finished) return;
+    timers.forEach(clearTimeout);
+    timers = [];
+    setNoLikey(false);
+    ({ known, used, weights, disliked, questioned, shuffles } = snap);
+    known = [...known];
+    update();
+    pickStep.classList.remove('is-rewinding');
+    void pickStep.offsetWidth;
+    pickStep.classList.add('is-rewinding');
+    later(() => pickStep.classList.remove('is-rewinding'), 900);
+
+    const btns = [...grid.querySelectorAll('.who-artist')];
+    const order = snap.kind === 'shuffle' ? btns.map((_, i) => btns.length - 1 - i) : btns.map((_, i) => i);
+    order.forEach((i, step) => {
+      const btn = btns[i];
+      const was = snap.tiles[i];
+      if (!was) return;
+      if (snap.kind === 'shatter' && i === snap.index) return rewindShatter(btn, was, snap.shards);
+      if (btn.dataset.name !== was.name) later(() => unswap(btn, was), step * 70);
+    });
+    later(() => { seen = snap.seen; }, 1000);
+    say({
+      click: 'Rewound. Take that back.',
+      shuffle: 'Rewound. Back to the last batch.',
+      shatter: `Rewound. ${snap.tiles[snap.index]?.name} is back in one piece.`
+    }[snap.kind]);
+  });
+
+  // The newer artist shrinks away (the pop-in, backwards) and the old one is back.
+  function unswap(btn, artist) {
+    btn.classList.remove('is-new', 'is-unpop');
+    void btn.offsetWidth;
+    btn.classList.add('is-unpop');
+    later(() => {
+      btn.classList.remove('is-unpop');
+      fill(btn, artist);
+      btn.classList.add('is-back');
+      later(() => btn.classList.remove('is-back'), 300);
+    }, 240);
+  }
+
+  // The replacement shrinks away, then the shards fly back in and fuse into the artist.
+  function rewindShatter(btn, artist, shards = []) {
+    btn.classList.remove('is-new');
+    void btn.offsetWidth;
+    btn.classList.add('is-unpop');
+    later(() => {
+      btn.classList.remove('is-unpop');
+      fill(btn, artist);
+      btn.classList.add('is-shattered');
+      breakApart(btn, shards, true);
+      later(() => {
+        btn.classList.remove('is-shattered');
+        btn.classList.add('is-fused');
+        later(() => btn.classList.remove('is-fused'), 450);
+      }, 640);
+    }, 240);
+  }
+
+  // Splits the tile's circle into shards that fly apart. With `back`, the same shards
+  // start scattered and fly together instead.
+  function breakApart(btn, given = null, back = false) {
     const face = btn.querySelector('.who-face');
     const r = face.getBoundingClientRect();
     const layer = document.createElement('div');
     layer.className = 'shards';
     Object.assign(layer.style, { left: `${r.left + window.scrollX}px`, top: `${r.top + window.scrollY}px`, width: `${r.width}px`, height: `${r.height}px` });
     layer.style.setProperty('--song', btn.style.getPropertyValue('--song'));
+    if (back) layer.classList.add('is-back');
     const cuts = 8;
-    for (let i = 0; i < cuts; i++) {
+    const shards = given?.length ? given : Array.from({ length: cuts }, (_, i) => {
+      const mid = ((i + 0.5) / cuts) * Math.PI * 2;
+      const dist = 50 + Math.random() * 60;
+      return { dx: Math.cos(mid) * dist, dy: Math.sin(mid) * dist + 30, rot: (Math.random() - 0.5) * 200 };
+    });
+    shards.forEach((sh, i) => {
       const a1 = (i / cuts) * Math.PI * 2;
       const a2 = ((i + 1) / cuts) * Math.PI * 2;
       const pt = (a) => `${50 + 72 * Math.cos(a)}% ${50 + 72 * Math.sin(a)}%`;
       const shard = document.createElement('i');
       shard.style.clipPath = `polygon(50% 50%, ${pt(a1)}, ${pt(a2)})`;
-      const mid = (a1 + a2) / 2;
-      const dist = 50 + Math.random() * 60;
-      shard.style.setProperty('--dx', `${Math.cos(mid) * dist}px`);
-      shard.style.setProperty('--dy', `${Math.sin(mid) * dist + 30}px`);
-      shard.style.setProperty('--rot', `${(Math.random() - 0.5) * 200}deg`);
+      shard.style.setProperty('--dx', `${sh.dx}px`);
+      shard.style.setProperty('--dy', `${sh.dy}px`);
+      shard.style.setProperty('--rot', `${sh.rot}deg`);
       layer.append(shard);
-    }
+    });
     document.body.append(layer);
     btn.classList.add('is-shattered');
-    setTimeout(() => { layer.remove(); btn.classList.remove('is-shattered'); }, 700);
+    setTimeout(() => {
+      layer.remove();
+      if (!back) btn.classList.remove('is-shattered');
+    }, 700);
+    return shards;
   }
 
   done.addEventListener('click', finish);
@@ -338,6 +440,7 @@ export function initWho({ $, say, onDone }) {
   function finish() {
     if (finished) return;
     finished = true;
+    undoBtn.disabled = true;
     say('Got it. I know who you are now.');
     grid.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     done.disabled = true;

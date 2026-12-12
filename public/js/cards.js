@@ -5,14 +5,17 @@ import { preview, forget } from './player.js';
 
 // Song cards: click to flip toward the side you clicked. Real songs have a play button
 // in the middle of the cover for their 30-second preview. "Open in …" works on one press;
-// the other two buttons only fire on the third press, and a little bar fills up with each press.
+// on a computer the other two buttons only fire on the third press (a little bar fills up
+// with each press); on a phone every button works on one press.
+// Hovering, focusing or playing a song sends a "song-focus" event so the guide can say why it was picked.
 //   Open in Apple    opens the song in Apple Music (or an Apple Music search if it isn't found);
 //                    in Spotify mode it's "Open in Spotify" and opens a Spotify search for the song
 //   Already heard it swaps in another song by the same (familiar) artist
 //   Something Else   rejects the artist and swaps in a song by a different artist
 
 const STORE = 'freshfinds-feedback-v2';
-const PRESSES = 3; // for Already heard it and Something Else
+const PRESSES = 3; // for Already heard it and Something Else, on computers
+const phone = window.matchMedia('(pointer: coarse), (max-width: 639px)');
 const state = Object.assign({ heard: [], rejected: [] }, JSON.parse(localStorage.getItem(STORE) || '{}'));
 const save = () => localStorage.setItem(STORE, JSON.stringify(state));
 const keyOf = (s) => `${s.artist}|${s.title}`.toLowerCase();
@@ -54,7 +57,6 @@ function makeCard(first, pool, announce) {
         <button class="flip-back" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
         </button>
-        <p class="back-why"></p>
         <div class="back-actions">
           ${action('apple', serviceText('open'))}
           ${action('heard', 'Already heard it')}
@@ -78,9 +80,6 @@ function makeCard(first, pool, announce) {
     card.querySelector('.artist').textContent = s.artist;
     // Real songs have a cover; the sample songs are just their color.
     card.querySelector('.art').style.backgroundImage = s.art ? `url("${s.art}")` : '';
-    const why = card.querySelector('.back-why');
-    why.textContent = s.why || '';
-    why.hidden = !s.why;
     front.setAttribute('aria-label', `${s.title} by ${s.artist}. Flip for options.`);
     card.querySelector('.flip-back').setAttribute('aria-label', `Flip ${s.title} back over`);
     // A new song stops the old one's preview.
@@ -110,6 +109,7 @@ function makeCard(first, pool, announce) {
     flip.style.setProperty('--turn', `${angle}deg`);
     front.inert = isFlipped();
     play.inert = isFlipped();
+    card.classList.toggle('is-flipped', isFlipped()); // hides the play button while the back shows
     back.inert = !isFlipped();
     (isFlipped() ? back.querySelector('.back-btn') : front).focus({ preventScroll: true });
   }
@@ -129,6 +129,10 @@ function makeCard(first, pool, announce) {
     if (e.key === 'Escape') turn(true);
   });
 
+  const tellWhy = () => { if (song.why) document.dispatchEvent(new CustomEvent('song-focus', { detail: song })); };
+  front.addEventListener('mouseenter', tellWhy);
+  front.addEventListener('focus', tellWhy);
+  play.addEventListener('click', tellWhy);
   front.addEventListener('mouseenter', () => setAccent(song.color));
   front.addEventListener('focus', () => setAccent(song.color));
   front.addEventListener('mouseleave', () => setAccent());
@@ -181,7 +185,8 @@ function makeCard(first, pool, announce) {
     const segs = btn.querySelectorAll('.press-bar i');
     const fill = () => segs.forEach((seg, i) => seg.classList.toggle('on', i < count));
     btn.addEventListener('click', () => {
-      if (btn.dataset.act === 'apple') return acts.apple(btn); // opening a song is one press
+      // Opening a song is always one press, and on a phone so is everything else.
+      if (btn.dataset.act === 'apple' || phone.matches) return acts[btn.dataset.act](btn);
       count += 1;
       fill();
       clearTimeout(idle);
@@ -202,7 +207,7 @@ function action(act, label) {
   if (act === 'apple') {
     return `<button class="back-btn" type="button" data-act="${act}"><span class="back-label">${label}</span></button>`;
   }
-  return `<button class="back-btn" type="button" data-act="${act}" aria-label="${label} (press 3 times)">
+  return `<button class="back-btn" type="button" data-act="${act}"${phone.matches ? '' : ` aria-label="${label} (press 3 times)"`}>
     <span class="back-label">${label}</span><span class="press-bar" aria-hidden="true"><i></i><i></i><i></i></span>
   </button>`;
 }

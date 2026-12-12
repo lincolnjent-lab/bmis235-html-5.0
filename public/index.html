@@ -41,6 +41,7 @@
           <div id="taste-full" class="taste-body" hidden>
             <ul class="chips" id="artist-chips"></ul>
             <p id="taste-summary"></p>
+            <p class="why-line" id="taste-why" aria-live="polite" hidden></p>
             <p class="stats" id="taste-stats"></p>
           </div>
           <p class="error" id="upload-error" role="alert" hidden></p>
@@ -161,6 +162,7 @@
           <div class="who-progress"><div class="who-track"><i id="who-bar"></i></div><span id="who-count" aria-live="polite">0 / 15</span></div>
           <ul class="who-grid" id="who-grid"></ul>
           <div class="who-actions">
+            <button class="btn-outline undo" type="button" id="who-undo" disabled aria-label="Undo the last step"><span aria-hidden="true">↶</span> Undo</button>
             <button class="btn-outline" type="button" id="who-shuffle">None of these</button>
             <button class="btn-solid" type="button" id="who-done" hidden>Done</button>
             <button class="no-likey" type="button" id="who-nolikey" aria-pressed="false">No Likey</button>

@@ -168,6 +168,9 @@ h1 span { color: var(--accent); }
 }
 .btn-solid:hover { background: #e8e8ea; }
 .chips li span { color: var(--muted); font-weight: 600; margin-left: 4px; }
+/* The guide says why a song was picked when you hover, focus or play it. */
+.why-line { color: var(--accent) !important; font-weight: 600; }
+.why-line[hidden] { display: none; }
 .stats { color: var(--muted) !important; font-size: .78rem !important; }
 .error { margin: 0; color: #ff8a8a; font-size: .85rem; }
 .soon { text-transform: none; letter-spacing: 0; font-weight: 400; }
@@ -274,12 +277,52 @@ h1 span { color: var(--accent); }
 @keyframes reel-spin { to { transform: rotate(360deg); } }
 @keyframes thump { to { transform: scale(1.04); } }
 
-.boombox.is-shaking { animation: shake .45s ease; }
-@keyframes shake {
-  20% { transform: translateX(-6px) rotate(-1.5deg); }
-  40% { transform: translateX(6px) rotate(1.5deg); }
-  60% { transform: translateX(-4px) rotate(-1deg); }
-  80% { transform: translateX(3px) rotate(.5deg); }
+/* Each click (--k = 1, 2, 3) squashes and stretches the box harder, and it stays a
+   little more swollen and jittery each time, until the 4th click pops it. */
+.boombox { --k: 0; }
+.boombox svg { transform-origin: 50% 100%; transform: scale(calc(1 + .03 * var(--k)), calc(1 - .025 * var(--k))); transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), filter 1s ease; }
+.boombox.is-straining { animation: strain .09s linear infinite alternate; }
+.boom-stage { overflow-x: clip; overflow-y: visible; padding: 0 8px; }
+@keyframes strain { from { translate: -1px 0; } to { translate: 1px 0; } }
+.boombox.is-hit svg { animation: hit .5s cubic-bezier(.3, .7, .3, 1); }
+@keyframes hit {
+  0% { transform: scale(calc(1 + .03 * (var(--k) - 1)), calc(1 - .025 * (var(--k) - 1))); }
+  22% { transform: scale(calc(1 + .1 * var(--k)), calc(1 - .09 * var(--k))) rotate(calc(-1deg * var(--k))); }
+  48% { transform: scale(calc(1 - .04 * var(--k)), calc(1 + .07 * var(--k))) rotate(calc(.8deg * var(--k))); }
+  72% { transform: scale(calc(1 + .05 * var(--k)), calc(1 - .04 * var(--k))); }
+  100% { transform: scale(calc(1 + .03 * var(--k)), calc(1 - .025 * var(--k))); }
+}
+/* The 4th click: crushed flat, then it bursts up and wobbles back to shape. */
+.boombox.is-boom svg { animation: boom .95s cubic-bezier(.2, .8, .3, 1); }
+@keyframes boom {
+  0% { transform: scale(1.09, .925); }
+  14% { transform: scale(1.38, .62); }
+  32% { transform: scale(.82, 1.32) translateY(-14px); }
+  50% { transform: scale(1.14, .9); }
+  66% { transform: scale(.95, 1.06); }
+  82% { transform: scale(1.03, .98); }
+  100% { transform: none; }
+}
+.shockwave {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border: 6px solid color-mix(in srgb, var(--boom-main) 70%, #fff);
+  border-radius: 50%;
+  animation: shockwave .8s cubic-bezier(.1, .7, .3, 1) forwards;
+}
+@keyframes shockwave { from { transform: scale(.4); opacity: 1; } to { transform: scale(14); opacity: 0; border-width: 1px; } }
+/* The whole page jolts with the boom. */
+.is-quaking main { animation: quake .5s ease-out; }
+@keyframes quake {
+  15% { transform: translate(-7px, 4px); }
+  30% { transform: translate(6px, -5px); }
+  45% { transform: translate(-4px, 3px); }
+  60% { transform: translate(3px, -2px); }
+  80% { transform: translate(-1px, 1px); }
 }
 
 .puffs { position: absolute; inset: 0; pointer-events: none; }
@@ -326,7 +369,7 @@ h1 span { color: var(--accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  .boombox.is-playing .b-reel, .boombox.is-playing .b-speaker, .boombox.is-shaking, .puff, .reveal-card { animation: none; }
+  .boombox.is-playing .b-reel, .boombox.is-playing .b-speaker, .boombox svg, .boombox.is-straining, .puff, .reveal-card, .is-quaking main, .shockwave { animation: none !important; }
 }
 
 /* ---- Flip cards ---- */
@@ -366,23 +409,13 @@ h1 span { color: var(--accent); }
   border: 2px solid color-mix(in srgb, var(--song) 55%, #161618);
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: 8px;
+  gap: 5px;
+  padding: 6px;
   cursor: pointer;
 }
-.back-actions { position: relative; display: flex; flex-direction: column; gap: 5px; }
-.back-why {
-  margin: 0 28px auto 0;
-  color: var(--text-2);
-  font-size: .68rem;
-  line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.back-why[hidden] { display: none; }
-@media (min-width: 640px) { .back-why { font-size: .78rem; margin-right: 32px; } }
+/* The back is all buttons: a slim flip-back bar on top, then the three actions filling the rest. */
+.back-actions { position: relative; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.back-actions .back-btn { flex: 1; }
 .back-btn {
   min-height: 32px;
   padding: 2px 6px;
@@ -397,6 +430,7 @@ h1 span { color: var(--accent); }
 .back-btn:hover { background: rgba(40, 40, 44, .92); }
 .back-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 .press-bar { display: flex; gap: 3px; }
+@media (pointer: coarse), (max-width: 639px) { .press-bar { display: none; } }
 .press-bar i { width: 12px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .22); transition: background-color .15s ease; }
 .press-bar i.on { background: var(--song); }
 .back-btn.is-go { background: var(--song); border-color: var(--song); color: #000; }
@@ -404,22 +438,23 @@ h1 span { color: var(--accent); }
 .card.is-swapping .front .art { animation: swap-in .45s ease; }
 @keyframes swap-in { from { opacity: 0; transform: scale(.9); } }
 .flip-back {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 26px;
+  flex: none;
+  display: grid;
+  place-items: center;
   height: 26px;
   padding: 4px;
   border: 0;
-  border-radius: 50%;
-  background: rgba(18, 18, 20, .84);
+  border-radius: 8px;
+  background: rgba(18, 18, 20, .55);
   color: #fff;
 }
-.flip-back svg { display: block; width: 100%; height: 100%; }
+.flip-back:hover { background: rgba(40, 40, 44, .92); }
+.flip-back svg { display: block; width: 16px; height: 16px; }
 @media (min-width: 640px) {
-  .back { padding: 12px; }
-  .back-btn { min-height: 40px; font-size: .82rem; }
-  .flip-back { width: 30px; height: 30px; top: 6px; right: 6px; }
+  .back { padding: 8px; gap: 6px; }
+  .back-actions { gap: 6px; }
+  .back-btn { font-size: .82rem; }
+  .flip-back { height: 30px; }
 }
 .art {
   display: block;
@@ -441,9 +476,9 @@ h1 span { color: var(--accent); }
   display: grid;
   place-items: center;
   pointer-events: none;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+  transition: opacity .15s ease .3s;
 }
+.card.is-flipped .play-zone { opacity: 0; visibility: hidden; transition: opacity .1s ease, visibility 0s .1s; }
 .play {
   pointer-events: auto;
   display: grid;
@@ -454,7 +489,6 @@ h1 span { color: var(--accent); }
   border: 0;
   border-radius: 50%;
   background: rgba(0, 0, 0, .62);
-  backdrop-filter: blur(4px);
   color: #fff;
   opacity: .9;
   transition: transform .15s ease, opacity .15s ease, background-color .15s ease;
@@ -584,6 +618,40 @@ footer strong { color: var(--text); }
 .who-artist.is-shattered .who-face { visibility: hidden; }
 .who-artist.is-shattered .title, .who-artist.is-shattered .artist { opacity: 0; transition: opacity .2s; }
 .shards { position: absolute; z-index: 50; pointer-events: none; }
+.shards.is-back i { animation: shard-back .62s cubic-bezier(.5, 0, .7, .4) forwards; }
+@keyframes shard-back {
+  from { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(.6); opacity: 0; }
+  30% { opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+/* Undo: the newer artist shrinks away (the pop-in played backwards); the fused one flashes. */
+.who-artist.is-unpop { animation: who-pop .24s cubic-bezier(.3, .7, .3, 1.3) reverse forwards; }
+.who-artist.is-back { animation: who-back .3s ease; }
+@keyframes who-back { from { transform: scale(.94); } }
+.who-artist.is-fused .who-face { animation: fused .45s ease; }
+@keyframes fused { 0% { filter: brightness(2.2); transform: scale(1.08); } 100% { filter: none; transform: none; } }
+/* A rewind marker sweeps across while Undo plays. */
+#who-pick { position: relative; }
+#who-pick.is-rewinding .who-grid { animation: rewind-tint .9s ease; }
+@keyframes rewind-tint { 0%, 100% { filter: none; } 30% { filter: hue-rotate(-25deg) saturate(.6) brightness(1.15); } }
+#who-pick.is-rewinding::after {
+  content: "◀◀";
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 55%;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .92);
+  color: #000;
+  font-weight: 900;
+  font-size: 1.4rem;
+  letter-spacing: -.12em;
+  pointer-events: none;
+  animation: rewind-badge .9s ease forwards;
+}
+@keyframes rewind-badge { 0% { opacity: 0; transform: translate(-40%, -50%); } 20%, 70% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; transform: translate(-60%, -50%); } }
+.undo:disabled { opacity: .35; cursor: not-allowed; }
 .shards i {
   position: absolute;
   inset: 0;
@@ -672,7 +740,7 @@ footer strong { color: var(--text); }
 
 @media (prefers-reduced-motion: reduce) {
   .flip, .guy, .bubble::after { transition: none; }
-  .card.is-swapping .front .art, .who-artist.is-new, .grid.is-loading .card, .who-nudge, #who-done, #who-pick.is-nolikey .who-artist, .shards i { animation: none; }
+  .card.is-swapping .front .art, .who-artist.is-new, .grid.is-loading .card, .who-nudge, #who-done, #who-pick.is-nolikey .who-artist, .shards i, .who-artist.is-unpop, .who-artist.is-back, .who-artist.is-fused .who-face, #who-pick.is-rewinding .who-grid, #who-pick.is-rewinding::after { animation: none; }
   .shards { display: none; }
   .card.is-playing .play { animation: none; }
   .guy.walking .guy-body svg, .g-eye, .guy.is-angry .guy-body svg, .guy.is-changing .guy-body svg { animation: none; }
