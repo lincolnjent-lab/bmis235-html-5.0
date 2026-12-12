@@ -1,12 +1,12 @@
 import { setBaseAccent } from './accent.js';
 import { preview, forget } from './player.js';
 
-// The rarest find: a dusty boombox that takes 4 clicks to clean off.
-// Each click squashes and stretches it harder and blows away more dust; the 4th
+// The rarest find: a dusty boombox that takes 3 clicks to clean off.
+// Each click squashes and stretches it a bit harder and blows away more dust; the 3rd
 // pops the last of the dust off with a boom and reveals the song
 // and, for real songs, plays its 30-second preview. Click again to pause or play.
 
-const CLICKS = 4;
+const CLICKS = 3;
 
 export function initBoombox({ boombox, song, $, announce }) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,10 +28,10 @@ export function initBoombox({ boombox, song, $, announce }) {
     }
   }
   load(song);
-  boombox.setAttribute('aria-label', 'A dusty boombox. Click 4 times to blow off the dust and reveal your rarest find.');
+  boombox.setAttribute('aria-label', 'A dusty boombox. Click 3 times to blow off the dust and reveal your rarest find.');
 
   // Each click hits harder: the box squashes and stretches further and stays a little
-  // more swollen, more dust flies, the thump gets louder. The 4th click: BOOM.
+  // more swollen, more dust flies, the thump gets louder. The 3rd click: boom.
   boombox.addEventListener('click', () => {
     if (clicks >= CLICKS) {
       playing(!boombox.classList.contains('is-playing')); // after the reveal, click to pause or play
@@ -47,7 +47,7 @@ export function initBoombox({ boombox, song, $, announce }) {
       boombox.style.setProperty('--dust', left / CLICKS);
       if (!reduceMotion) {
         restart(boombox, 'is-hit');
-        puffDust(boombox, 6 + clicks * 8, clicks);
+        puffDust(boombox, 6 + clicks * 5, clicks);
       }
       announce(`${left} more ${left === 1 ? 'click' : 'clicks'} to go.`);
       return;
@@ -57,10 +57,8 @@ export function initBoombox({ boombox, song, $, announce }) {
     if (!reduceMotion) {
       boombox.classList.remove('is-hit');
       restart(boombox, 'is-boom');
-      puffDust(boombox, 46, 5);
+      puffDust(boombox, 26, 3);
       shockwave(boombox);
-      document.documentElement.classList.add('is-quaking');
-      setTimeout(() => document.documentElement.classList.remove('is-quaking'), 550);
       setTimeout(() => boombox.classList.remove('is-boom'), 1000);
     }
     boombox.classList.remove('is-dusty');
@@ -102,7 +100,7 @@ function restart(el, cls) {
 
 // A ring of air that blasts out from the box on the final click.
 function shockwave(boombox) {
-  for (const delay of [0, 120]) {
+  for (const delay of [0]) {
     const ring = document.createElement('span');
     ring.className = 'shockwave';
     ring.style.animationDelay = `${delay}ms`;
@@ -119,8 +117,8 @@ function thump(level) {
     const now = ctx.currentTime;
     const big = level >= CLICKS;
     const out = ctx.createGain();
-    out.gain.setValueAtTime(big ? 0.9 : 0.18 + level * 0.1, now);
-    out.gain.exponentialRampToValueAtTime(0.001, now + (big ? 0.9 : 0.3));
+    out.gain.setValueAtTime(big ? 0.45 : 0.12 + level * 0.06, now);
+    out.gain.exponentialRampToValueAtTime(0.001, now + (big ? 0.6 : 0.25));
     out.connect(ctx.destination);
     const osc = ctx.createOscillator();
     osc.type = 'sine';
@@ -138,7 +136,7 @@ function thump(level) {
       const noise = ctx.createBufferSource();
       noise.buffer = buf;
       const ng = ctx.createGain();
-      ng.gain.value = 0.35;
+      ng.gain.value = 0.12;
       noise.connect(ng).connect(ctx.destination);
       noise.start(now);
     }

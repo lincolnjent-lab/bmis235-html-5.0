@@ -277,30 +277,27 @@ h1 span { color: var(--accent); }
 @keyframes reel-spin { to { transform: rotate(360deg); } }
 @keyframes thump { to { transform: scale(1.04); } }
 
-/* Each click (--k = 1, 2, 3) squashes and stretches the box harder, and it stays a
-   little more swollen and jittery each time, until the 4th click pops it. */
+/* Each click (--k = 1, 2) squashes and stretches the box a little harder, and it stays
+   slightly swollen, until the 3rd click pops the dust off. */
 .boombox { --k: 0; }
-.boombox svg { transform-origin: 50% 100%; transform: scale(calc(1 + .03 * var(--k)), calc(1 - .025 * var(--k))); transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), filter 1s ease; }
-.boombox.is-straining { animation: strain .09s linear infinite alternate; }
+.boombox svg { transform-origin: 50% 100%; transform: scale(calc(1 + .015 * var(--k)), calc(1 - .012 * var(--k))); transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), filter 1s ease; }
+.boombox.is-straining { animation: strain .12s linear infinite alternate; }
+@keyframes strain { from { translate: -.5px 0; } to { translate: .5px 0; } }
 .boom-stage { overflow-x: clip; overflow-y: visible; padding: 0 8px; }
-@keyframes strain { from { translate: -1px 0; } to { translate: 1px 0; } }
-.boombox.is-hit svg { animation: hit .5s cubic-bezier(.3, .7, .3, 1); }
+.boombox.is-hit svg { animation: hit .45s cubic-bezier(.3, .7, .3, 1); }
 @keyframes hit {
-  0% { transform: scale(calc(1 + .03 * (var(--k) - 1)), calc(1 - .025 * (var(--k) - 1))); }
-  22% { transform: scale(calc(1 + .1 * var(--k)), calc(1 - .09 * var(--k))) rotate(calc(-1deg * var(--k))); }
-  48% { transform: scale(calc(1 - .04 * var(--k)), calc(1 + .07 * var(--k))) rotate(calc(.8deg * var(--k))); }
-  72% { transform: scale(calc(1 + .05 * var(--k)), calc(1 - .04 * var(--k))); }
-  100% { transform: scale(calc(1 + .03 * var(--k)), calc(1 - .025 * var(--k))); }
+  0% { transform: scale(calc(1 + .015 * (var(--k) - 1)), calc(1 - .012 * (var(--k) - 1))); }
+  25% { transform: scale(calc(1 + .05 * var(--k)), calc(1 - .045 * var(--k))); }
+  55% { transform: scale(calc(1 - .02 * var(--k)), calc(1 + .035 * var(--k))); }
+  100% { transform: scale(calc(1 + .015 * var(--k)), calc(1 - .012 * var(--k))); }
 }
-/* The 4th click: crushed flat, then it bursts up and wobbles back to shape. */
-.boombox.is-boom svg { animation: boom .95s cubic-bezier(.2, .8, .3, 1); }
+/* The 3rd click: a quick squash, a bounce up, and it settles back into shape. */
+.boombox.is-boom svg { animation: boom .7s cubic-bezier(.2, .8, .3, 1); }
 @keyframes boom {
-  0% { transform: scale(1.09, .925); }
-  14% { transform: scale(1.38, .62); }
-  32% { transform: scale(.82, 1.32) translateY(-14px); }
-  50% { transform: scale(1.14, .9); }
-  66% { transform: scale(.95, 1.06); }
-  82% { transform: scale(1.03, .98); }
+  0% { transform: scale(1.03, .976); }
+  20% { transform: scale(1.14, .86); }
+  45% { transform: scale(.94, 1.1) translateY(-6px); }
+  70% { transform: scale(1.03, .98); }
   100% { transform: none; }
 }
 .shockwave {
@@ -310,20 +307,11 @@ h1 span { color: var(--accent); }
   width: 40px;
   height: 40px;
   margin: -20px 0 0 -20px;
-  border: 6px solid color-mix(in srgb, var(--boom-main) 70%, #fff);
+  border: 3px solid color-mix(in srgb, var(--boom-main) 60%, #fff);
   border-radius: 50%;
-  animation: shockwave .8s cubic-bezier(.1, .7, .3, 1) forwards;
+  animation: shockwave .7s cubic-bezier(.1, .7, .3, 1) forwards;
 }
-@keyframes shockwave { from { transform: scale(.4); opacity: 1; } to { transform: scale(14); opacity: 0; border-width: 1px; } }
-/* The whole page jolts with the boom. */
-.is-quaking main { animation: quake .5s ease-out; }
-@keyframes quake {
-  15% { transform: translate(-7px, 4px); }
-  30% { transform: translate(6px, -5px); }
-  45% { transform: translate(-4px, 3px); }
-  60% { transform: translate(3px, -2px); }
-  80% { transform: translate(-1px, 1px); }
-}
+@keyframes shockwave { from { transform: scale(.5); opacity: .7; } to { transform: scale(8); opacity: 0; border-width: 1px; } }
 
 .puffs { position: absolute; inset: 0; pointer-events: none; }
 .puff {
@@ -369,7 +357,7 @@ h1 span { color: var(--accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  .boombox.is-playing .b-reel, .boombox.is-playing .b-speaker, .boombox svg, .boombox.is-straining, .puff, .reveal-card, .is-quaking main, .shockwave { animation: none !important; }
+  .boombox.is-playing .b-reel, .boombox.is-playing .b-speaker, .boombox svg, .boombox.is-straining, .puff, .reveal-card, .shockwave { animation: none !important; }
 }
 
 /* ---- Flip cards ---- */
