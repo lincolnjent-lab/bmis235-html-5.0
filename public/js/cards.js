@@ -2,6 +2,7 @@ import { setAccent } from './accent.js';
 import { POOL } from './songs.js';
 import { getService, serviceText, onServiceChange } from './service.js';
 import { preview, forget } from './player.js';
+import { linkNow, findLink } from './links.js';
 
 // Song cards: click to flip toward the side you clicked. Real songs have a play button
 // in the middle of the cover for their 30-second preview. "Open in …" works on one press;
@@ -23,11 +24,12 @@ const keyOf = (s) => `${s.artist}|${s.title}`.toLowerCase();
 const shown = new Set(); // songs on screen right now
 const isFree = (s) => !shown.has(keyOf(s)) && !state.heard.includes(keyOf(s)) && !state.rejected.includes(s.artist);
 
-// Rename the "Open in …" buttons when the service changes.
+// Rename and re-point the "Open in …" links when the service changes.
 onServiceChange(() => {
   document.querySelectorAll('.back-btn[data-act="apple"]').forEach((btn) => {
     btn.querySelector('.back-label').textContent = serviceText('open');
   });
+  document.querySelectorAll('.card').forEach((card) => card.refreshLink?.());
 });
 
 // Fill the grids. `songs` is { main: [...], rare: [...] }: the sample songs until
@@ -89,7 +91,21 @@ function makeCard(first, pool, announce) {
     play.hidden = !s.preview;
     card.classList.toggle('has-preview', Boolean(s.preview));
     play.setAttribute('aria-label', `Play a preview of ${s.title}`);
+    refreshLink();
   }
+
+  // The "Open in …" link: the best address straight away, then the song's exact page
+  // as soon as it's found.
+  const openLink = card.querySelector('.back-btn[data-act="apple"]');
+  function refreshLink() {
+    const service = getService();
+    const current = song;
+    openLink.href = linkNow(current, service);
+    findLink(current, service).then((better) => {
+      if (better && song === current && getService() === service) openLink.href = linkNow(current, service);
+    });
+  }
+  card.refreshLink = refreshLink;
   show(first);
 
   play.addEventListener('click', () => {
@@ -150,14 +166,8 @@ function makeCard(first, pool, announce) {
   }
 
   const acts = {
-    async apple(btn) {
-      // Open the tab right away, while the browser still counts this as your click
-      // (otherwise it can be blocked as a pop-up), then point it at the song.
-      const tab = window.open('', '_blank');
-      flash(btn, 'Opening…');
-      const target = await appleLink(song);
-      if (tab) tab.location.href = target;
-      else window.location.href = target;
+    apple() {
+      // It's a real link, so the browser (or the app) takes it from here.
       announce(`Opening ${song.title} in ${getService() === 'spotify' ? 'Spotify' : 'Apple Music'}.`);
     },
     heard(btn) {
@@ -205,27 +215,11 @@ function makeCard(first, pool, announce) {
 
 function action(act, label) {
   if (act === 'apple') {
-    return `<button class="back-btn" type="button" data-act="${act}"><span class="back-label">${label}</span></button>`;
+    return `<a class="back-btn" data-act="${act}" href="#" target="_blank" rel="noopener"><span class="back-label">${label}</span></a>`;
   }
   return `<button class="back-btn" type="button" data-act="${act}"${phone.matches ? '' : ` aria-label="${label} (press 3 times)"`}>
     <span class="back-label">${label}</span><span class="press-bar" aria-hidden="true"><i></i><i></i><i></i></span>
   </button>`;
-}
-
-// The song's Apple Music page, found through our server, or an Apple Music search for it.
-async function appleLink({ title, artist, url }) {
-  if (getService() === 'spotify') return `https://open.spotify.com/search/${encodeURIComponent(`${title} ${artist}`)}`;
-  if (url) return url; // real songs come with their Apple Music link
-  try {
-    const res = await fetch(`/api/apple?${new URLSearchParams({ title, artist })}`);
-    if (res.ok) {
-      const { url } = await res.json();
-      if (url) return url;
-    }
-  } catch {
-    // no server (local preview) or offline: use the search link below
-  }
-  return `https://music.apple.com/us/search?term=${encodeURIComponent(`${title} ${artist}`)}`;
 }
 
 function flash(btn, text) {

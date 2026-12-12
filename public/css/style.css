@@ -416,9 +416,14 @@ h1 span { color: var(--accent); }
   line-height: 1.1;
 }
 .back-btn:hover { background: rgba(40, 40, 44, .92); }
+a.back-btn { text-decoration: none; text-align: center; }
 .back-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 .press-bar { display: flex; gap: 3px; }
-@media (pointer: coarse), (max-width: 639px) { .press-bar { display: none; } }
+@media (pointer: coarse), (max-width: 639px) {
+  .press-bar { display: none; }
+  /* Phones: just "Open in …" and "Something Else", to save space. */
+  .back-btn[data-act="heard"] { display: none; }
+}
 .press-bar i { width: 12px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .22); transition: background-color .15s ease; }
 .press-bar i.on { background: var(--song); }
 .back-btn.is-go { background: var(--song); border-color: var(--song); color: #000; }

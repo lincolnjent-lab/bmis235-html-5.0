@@ -6,6 +6,9 @@ import Anthropic from '@anthropic-ai/sdk';
 // (ANTHROPIC_API_KEY) and never reaches the browser.
 // GET /api/apple?title=&artist= finds a song's Apple Music link with Apple's free
 // public search (no key needed).
+// GET /api/spotify?title=&artist= finds a song's own Spotify page. It needs a free
+// Spotify developer app: add its keys as the Worker secrets SPOTIFY_CLIENT_ID and
+// SPOTIFY_CLIENT_SECRET. Without them it answers 503 and the page uses a Spotify search.
 // GET /api/genre?artist= gives an artist's main genre, from the same search, for
 // artists the "Who are you?" quiz doesn't already know.
 
@@ -48,6 +51,7 @@ export default {
     }
     if (url.pathname === '/api/apple') return findOnApple(url);
     if (url.pathname === '/api/genre') return findGenre(url);
+    if (url.pathname === '/api/spotify') return findOnSpotify(url, env);
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found.' }, 404);
     return env.ASSETS.fetch(request);
   }
@@ -124,6 +128,48 @@ async function findOnApple(url) {
     || results.find((r) => near(r.trackName, title) && near(r.artistName, artist));
   const link = hit?.trackViewUrl?.replace('https://itunes.apple.com/', 'https://music.apple.com/') || null;
   return json({ url: link }, 200, { 'cache-control': 'public, max-age=86400' });
+}
+
+// Spotify's app token (no user sign-in), reused until it runs out.
+let spotifyToken = { value: '', until: 0 };
+async function spotifyAuth(env) {
+  if (spotifyToken.value && Date.now() < spotifyToken.until) return spotifyToken.value;
+  const res = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: {
+      authorization: `Basic ${btoa(`${env.SPOTIFY_CLIENT_ID}:${env.SPOTIFY_CLIENT_SECRET}`)}`,
+      'content-type': 'application/x-www-form-urlencoded'
+    },
+    body: 'grant_type=client_credentials'
+  });
+  if (!res.ok) throw new Error(`Spotify token: ${res.status}`);
+  const { access_token: value, expires_in: secs } = await res.json();
+  spotifyToken = { value, until: Date.now() + (secs - 60) * 1000 };
+  return value;
+}
+
+async function findOnSpotify(url, env) {
+  if (!env.SPOTIFY_CLIENT_ID || !env.SPOTIFY_CLIENT_SECRET) return json({ error: 'not_configured' }, 503);
+  const title = (url.searchParams.get('title') || '').slice(0, 200);
+  const artist = (url.searchParams.get('artist') || '').slice(0, 200);
+  if (!title || !artist) return json({ error: 'Send title and artist.' }, 400);
+  let items = [];
+  try {
+    const token = await spotifyAuth(env);
+    const search = new URL('https://api.spotify.com/v1/search');
+    search.search = new URLSearchParams({ q: `track:${title} artist:${artist}`, type: 'track', limit: '10', market: 'US' });
+    const res = await fetch(search, { headers: { authorization: `Bearer ${token}` } });
+    if (res.status === 401) spotifyToken = { value: '', until: 0 };
+    if (res.ok) ({ tracks: { items = [] } = {} } = await res.json());
+  } catch {
+    // Spotify is down or the keys are wrong: the page falls back to a Spotify search link.
+  }
+  const same = (a, b) => clean(a) === clean(b);
+  const near = (a, b) => clean(a).includes(clean(b)) || clean(b).includes(clean(a));
+  const by = (t, test) => t.artists?.some((a) => test(a.name, artist));
+  const hit = items.find((t) => same(t.name, title) && by(t, same)) || items.find((t) => near(t.name, title) && by(t, near));
+  const link = hit?.external_urls?.spotify || null;
+  return json({ url: link }, 200, link ? { 'cache-control': 'public, max-age=86400' } : { 'cache-control': 'no-store' });
 }
 
 async function findGenre(url) {
